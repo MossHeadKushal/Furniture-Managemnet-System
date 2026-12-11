@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" role="img" aria-label="Khalti">
+  <rect width="120" height="40" rx="6" fill="#5C2D91" />
+  <path d="M16 12v16M16 20l8-8M16 20l8 8" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="34" y="25.5" font-family="Lato, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Khalti</text>
+</svg>

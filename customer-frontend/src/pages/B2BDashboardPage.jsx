@@ -1,0 +1,677 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, Check, FileText, Package, ShoppingBag, X } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { StatusBadge } from '../components/StatusBadge';
+import { useAuth } from '../context/AuthContext';
+import {
+  createQuotationRequest,
+  fetchB2BDashboard,
+  fetchB2BOrders,
+  fetchQuotationDetail,
+  fetchQuotations,
+  fetchWholesaleCatalog,
+  respondToQuotation,
+} from '../services/b2bService';
+import { addCartItem } from '../services/shopService';
+import { formatNPR } from '../utils/formatCurrency';
+
+export function B2BDashboardPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [bulkQtys, setBulkQtys] = useState({});
+  const [quoteItems, setQuoteItems] = useState([]);
+  const [quoteRequirements, setQuoteRequirements] = useState('');
+  const [selectedQuoteId, setSelectedQuoteId] = useState(null);
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
+
+  const isApproved = user?.businessStatus === 'approved';
+
+  const { data: dashboard, isLoading: loadingDash } = useQuery({
+    queryKey: ['b2b-dashboard'],
+    queryFn: fetchB2BDashboard,
+    enabled: isApproved,
+  });
+
+  const { data: catalog = [], isLoading: loadingCatalog } = useQuery({
+    queryKey: ['b2b-catalog'],
+    queryFn: () => fetchWholesaleCatalog(),
+    enabled: isApproved,
+  });
+
+  const { data: ordersData } = useQuery({
+    queryKey: ['b2b-orders'],
+    queryFn: () => fetchB2BOrders({ limit: 20 }),
+    enabled: isApproved,
+  });
+
+  const { data: quotations = [] } = useQuery({
+    queryKey: ['b2b-quotations'],
+    queryFn: fetchQuotations,
+    enabled: isApproved,
+  });
+
+  const { data: selectedQuote } = useQuery({
+    queryKey: ['b2b-quotation', selectedQuoteId],
+    queryFn: () => fetchQuotationDetail(selectedQuoteId),
+    enabled: Boolean(selectedQuoteId) && isApproved,
+  });
+
+  const bulkAddMutation = useMutation({
+    mutationFn: addCartItem,
+    onSuccess: (updatedCart) => {
+      queryClient.setQueryData(['cart'], updatedCart);
+      setFeedback({ type: 'success', text: 'Added bulk quantity to your cart.' });
+    },
+    onError: (err) => {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Unable to add to cart' });
+    },
+  });
+
+  const quoteMutation = useMutation({
+    mutationFn: createQuotationRequest,
+    onSuccess: (qt) => {
+      queryClient.invalidateQueries({ queryKey: ['b2b-quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['b2b-dashboard'] });
+      setQuoteItems([]);
+      setQuoteRequirements('');
+      setSelectedQuoteId(qt.id);
+      setActiveTab('quotations');
+      setFeedback({ type: 'success', text: `Quotation ${qt.quotationNumber} submitted.` });
+    },
+    onError: (err) => {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to submit quotation',
+      });
+    },
+  });
+
+  const respondMutation = useMutation({
+    mutationFn: ({ id, action }) => respondToQuotation(id, action),
+    onSuccess: (qt) => {
+      queryClient.invalidateQueries({ queryKey: ['b2b-quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['b2b-quotation', qt.id] });
+      setFeedback({ type: 'success', text: `Quotation ${qt.quotationNumber} ${qt.status}.` });
+    },
+    onError: (err) => {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Action failed' });
+    },
+  });
+
+  if (!isApproved) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16">
+        <div className="bg-surface-container-low border border-outline-variant rounded p-8 text-center flex flex-col items-center gap-4">
+          <Building2 className="w-10 h-10 text-primary" />
+          <h1 className="font-headline text-headline-md text-on-surface">
+            Approved Business Account Required
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant max-w-md">
+            Only approved B2B accounts can access wholesale pricing, bulk ordering, quotations, and
+            credit terms.
+          </p>
+          <div className="flex items-center gap-3 pt-2">
+            <Link
+              to="/business/status"
+              className="px-5 py-2.5 bg-primary text-on-primary rounded font-label text-label-md"
+            >
+              Check Approval Status
+            </Link>
+            <Link
+              to="/business/register"
+              className="px-5 py-2.5 border border-primary text-primary rounded font-label text-label-md"
+            >
+              Register Business
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadingDash) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+        Loading B2B Wholesale Portal...
+      </div>
+    );
+  }
+
+  const bp = dashboard?.businessProfile;
+  const stats = dashboard?.stats;
+  const creditTxs = dashboard?.creditTransactions || [];
+  const orders = ordersData?.orders || [];
+
+  const addItemToQuoteDraft = (item) => {
+    const qty = Math.max(1, Number(bulkQtys[item.variantId] || item.minimumOrderQty || 5));
+    setQuoteItems((prev) => {
+      const exists = prev.find((q) => q.variantId === item.variantId);
+      if (exists) {
+        return prev.map((q) =>
+          q.variantId === item.variantId ? { ...q, requestedQty: qty } : q
+        );
+      }
+      return [
+        ...prev,
+        {
+          variantId: item.variantId,
+          label: `${item.productName} (${item.variantName})`,
+          sku: item.sku,
+          requestedQty: qty,
+        },
+      ];
+    });
+    setActiveTab('quotations');
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-outline-variant">
+        <div>
+          <p className="font-label text-label-sm text-primary uppercase tracking-wider">
+            B2B Wholesale Portal
+          </p>
+          <h1 className="font-headline text-headline-lg text-on-surface">{bp?.businessName}</h1>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            PAN: <span className="font-mono">{bp?.panNumber}</span> • Reg:{' '}
+            <span className="font-mono">{bp?.registrationNumber}</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <StatusBadge variant="success">APPROVED BUSINESS</StatusBadge>
+          <Link
+            to="/cart"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>Bulk Cart &amp; Checkout</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'overview', label: 'Overview & Credit' },
+          { id: 'catalog', label: 'Wholesale Catalog & Bulk Order' },
+          { id: 'quotations', label: `Quotations (${quotations.length})` },
+          { id: 'orders', label: `Business Orders (${orders.length})` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 rounded font-label text-label-md transition-colors ${
+              activeTab === tab.id
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {feedback.text && (
+        <div
+          className={`p-3 rounded border border-outline-variant font-body text-body-sm ${
+            feedback.type === 'success'
+              ? 'bg-success-container text-on-success-container'
+              : 'bg-error-container text-on-error-container'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* Tab 1: Overview & Credit */}
+      {activeTab === 'overview' && (
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-surface-container-low border border-outline-variant rounded p-5">
+              <p className="font-label text-label-sm text-on-surface-variant uppercase">
+                Total B2B Orders
+              </p>
+              <p className="font-headline text-headline-md text-on-surface mt-1">
+                {stats?.totalOrders || 0}
+              </p>
+            </div>
+            <div className="bg-surface-container-low border border-outline-variant rounded p-5">
+              <p className="font-label text-label-sm text-on-surface-variant uppercase">
+                Total Spend
+              </p>
+              <p className="font-headline text-headline-md text-on-surface mt-1 tabular-nums">
+                {formatNPR(stats?.totalSpend || 0)}
+              </p>
+            </div>
+            <div className="bg-surface-container-low border border-outline-variant rounded p-5">
+              <p className="font-label text-label-sm text-on-surface-variant uppercase">
+                Credit Limit
+              </p>
+              <p className="font-headline text-headline-md text-on-surface mt-1 tabular-nums">
+                {bp?.creditEnabled ? formatNPR(bp.creditLimit) : 'Not Enabled'}
+              </p>
+            </div>
+            <div className="bg-surface-container-low border border-outline-variant rounded p-5">
+              <p className="font-label text-label-sm text-on-surface-variant uppercase">
+                Outstanding Balance
+              </p>
+              <p className="font-headline text-headline-md text-primary mt-1 tabular-nums">
+                {formatNPR(bp?.outstandingBalance || 0)}
+              </p>
+              {bp?.creditEnabled && (
+                <p className="font-mono text-mono-sm text-on-surface-variant mt-1">
+                  Utilization: {bp.creditUtilizationPct}% • Avail: {formatNPR(bp.availableCredit)}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <section className="bg-surface-container-low border border-outline-variant rounded p-6">
+            <h2 className="font-headline text-headline-sm text-on-surface pb-3 mb-4 border-b border-outline-variant">
+              Credit &amp; Payment History
+            </h2>
+            {creditTxs.length === 0 ? (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                No credit transactions recorded yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-surface border-b border-outline-variant">
+                    <tr>
+                      <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
+                        Type
+                      </th>
+                      <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
+                        Reference
+                      </th>
+                      <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant text-right">
+                        Amount
+                      </th>
+                      <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant text-right">
+                        New Balance
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+                    {creditTxs.map((tx) => (
+                      <tr key={tx.id}>
+                        <td className="px-4 py-2.5 font-mono uppercase">{tx.transactionType}</td>
+                        <td className="px-4 py-2.5 text-on-surface-variant">
+                          {tx.reference || tx.notes || '—'}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-right tabular-nums">
+                          {formatNPR(tx.amount)}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-right tabular-nums">
+                          {formatNPR(tx.newBalance)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Tab 2: Wholesale Catalog & Bulk Order */}
+      {activeTab === 'catalog' && (
+        <div className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
+          {loadingCatalog ? (
+            <div className="p-6 font-body text-body-md text-on-surface-variant">
+              Loading wholesale catalog...
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-surface border-b border-outline-variant">
+                  <tr>
+                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                      Product / Variant
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                      Pricing &amp; Tiers (NPR)
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                      Stock
+                    </th>
+                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant text-right">
+                      Bulk Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+                  {catalog.map((item) => {
+                    const qty = bulkQtys[item.variantId] ?? item.minimumOrderQty ?? 1;
+                    return (
+                      <tr key={item.variantId}>
+                        <td className="px-4 py-3">
+                          <p className="font-title text-title-md text-on-surface">
+                            {item.productName} — {item.variantName}
+                          </p>
+                          <p className="font-mono text-mono-sm text-on-surface-variant">
+                            SKU: {item.sku} • MOQ: {item.minimumOrderQty}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-mono text-mono-md text-primary font-bold">
+                            {formatNPR(item.effectivePrice)}
+                          </p>
+                          {item.wholesaleTiers.length > 0 && (
+                            <p className="font-mono text-mono-sm text-on-surface-variant mt-0.5">
+                              {item.wholesaleTiers
+                                .map((t) => `${t.minQty}+: ${formatNPR(t.unitPrice)}`)
+                                .join(' | ')}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge variant={item.inStock ? 'success' : 'error'}>
+                            {item.availableQty} avail
+                          </StatusBadge>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={1}
+                              value={qty}
+                              onChange={(e) =>
+                                setBulkQtys((prev) => ({
+                                  ...prev,
+                                  [item.variantId]: Number(e.target.value),
+                                }))
+                              }
+                              className="w-20 px-2.5 py-1.5 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
+                            />
+                            <button
+                              type="button"
+                              disabled={!item.inStock || bulkAddMutation.isPending}
+                              onClick={() =>
+                                bulkAddMutation.mutate({
+                                  variantId: item.variantId,
+                                  quantity: Number(qty),
+                                })
+                              }
+                              className="px-3 py-1.5 bg-primary text-on-primary rounded font-label text-label-sm hover:bg-charcoal-black disabled:opacity-50"
+                            >
+                              Add Bulk
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => addItemToQuoteDraft(item)}
+                              className="px-3 py-1.5 border border-primary text-primary rounded font-label text-label-sm hover:bg-primary-container"
+                            >
+                              Quote
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: Quotations */}
+      {activeTab === 'quotations' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Request Quotation Form */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (quoteItems.length === 0) {
+                setFeedback({
+                  type: 'error',
+                  text: 'Add at least one item from the Wholesale Catalog to request a quotation.',
+                });
+                return;
+              }
+              quoteMutation.mutate({
+                requirements: quoteRequirements,
+                items: quoteItems.map((i) => ({
+                  variantId: i.variantId,
+                  requestedQty: Number(i.requestedQty),
+                })),
+              });
+            }}
+            className="lg:col-span-5 bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-4 h-fit"
+          >
+            <h2 className="font-headline text-headline-sm text-on-surface pb-2 border-b border-outline-variant">
+              Request Quotation
+            </h2>
+
+            {quoteItems.length === 0 ? (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Select products in the <strong>Wholesale Catalog</strong> tab using the{' '}
+                <em>Quote</em> button.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {quoteItems.map((qi) => (
+                  <div
+                    key={qi.variantId}
+                    className="p-2.5 bg-surface border border-outline-variant rounded flex items-center justify-between gap-2"
+                  >
+                    <span className="font-body text-body-sm">{qi.label}</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        value={qi.requestedQty}
+                        onChange={(e) =>
+                          setQuoteItems((prev) =>
+                            prev.map((x) =>
+                              x.variantId === qi.variantId
+                                ? { ...x, requestedQty: Number(e.target.value) }
+                                : x
+                            )
+                          )
+                        }
+                        className="w-16 px-2 py-1 bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuoteItems((prev) =>
+                            prev.filter((x) => x.variantId !== qi.variantId)
+                          )
+                        }
+                        className="text-error"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <textarea
+              rows={3}
+              placeholder="Project timeline, custom finish requirements, delivery location..."
+              value={quoteRequirements}
+              onChange={(e) => setQuoteRequirements(e.target.value)}
+              className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
+            />
+
+            <button
+              type="submit"
+              disabled={quoteMutation.isPending}
+              className="py-2.5 px-4 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+            >
+              {quoteMutation.isPending ? 'Submitting...' : 'Submit Quotation Request'}
+            </button>
+          </form>
+
+          {/* Quotations List & Selected Detail */}
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+              {quotations.map((q) => (
+                <div
+                  key={q.id}
+                  onClick={() => setSelectedQuoteId(q.id)}
+                  className="p-4 cursor-pointer hover:bg-surface flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <p className="font-mono text-mono-md text-primary">{q.quotationNumber}</p>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      {new Date(q.createdAt).toLocaleDateString()} • Total:{' '}
+                      {q.totalAmount > 0 ? formatNPR(q.totalAmount) : 'Pending Quote'}
+                    </p>
+                  </div>
+                  <StatusBadge
+                    variant={
+                      q.status === 'accepted' || q.status === 'converted'
+                        ? 'success'
+                        : q.status === 'rejected' || q.status === 'expired'
+                          ? 'error'
+                          : 'warning'
+                    }
+                  >
+                    {q.status.toUpperCase()}
+                  </StatusBadge>
+                </div>
+              ))}
+              {quotations.length === 0 && (
+                <p className="p-6 font-body text-body-sm text-on-surface-variant">
+                  No quotations yet.
+                </p>
+              )}
+            </div>
+
+            {selectedQuote && (
+              <div className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+                  <h3 className="font-headline text-headline-sm text-on-surface">
+                    {selectedQuote.quotationNumber}
+                  </h3>
+                  <StatusBadge variant="neutral">{selectedQuote.status.toUpperCase()}</StatusBadge>
+                </div>
+
+                <div className="divide-y divide-outline-variant font-body text-body-sm">
+                  {selectedQuote.items.map((it) => (
+                    <div key={it.id} className="py-2 flex justify-between gap-2">
+                      <span>
+                        {it.productName} ({it.variantName}) × {it.requestedQty}
+                      </span>
+                      <span className="font-mono">
+                        {it.quotedUnitPrice !== null
+                          ? `${formatNPR(it.quotedUnitPrice)} / unit`
+                          : 'Pending'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {selectedQuote.totalAmount > 0 && (
+                  <div className="pt-2 border-t border-outline-variant flex justify-between font-title text-title-md">
+                    <span>Quoted Total (after discount)</span>
+                    <span className="font-mono">{formatNPR(selectedQuote.totalAmount)}</span>
+                  </div>
+                )}
+
+                {selectedQuote.status === 'sent' && (
+                  <div className="flex items-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        respondMutation.mutate({ id: selectedQuote.id, action: 'accept' })
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-success text-on-success rounded font-label text-label-md"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Accept Quotation</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        respondMutation.mutate({ id: selectedQuote.id, action: 'reject' })
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-error text-on-error rounded font-label text-label-md"
+                    >
+                      <X className="w-4 h-4" />
+                      <span>Reject</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Business Orders & Invoices */}
+      {activeTab === 'orders' && (
+        <div className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-surface border-b border-outline-variant">
+                <tr>
+                  <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                    Order / Invoice #
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                    Date
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                    Payment
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant text-right">
+                    Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+                {orders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="px-4 py-3">
+                      <Link
+                        to={`/orders/${o.orderNumber}`}
+                        className="font-mono text-mono-md text-primary hover:underline inline-flex items-center gap-1.5"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{o.orderNumber}</span>
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-on-surface-variant">
+                      {new Date(o.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 font-mono">
+                      {o.paymentMethod} ({o.paymentStatus})
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge variant="neutral">{o.orderStatus.toUpperCase()}</StatusBadge>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-right tabular-nums">
+                      {formatNPR(o.totalAmount)}
+                    </td>
+                  </tr>
+                ))}
+                {orders.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-on-surface-variant">
+                      No B2B orders placed yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

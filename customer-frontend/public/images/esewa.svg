@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" role="img" aria-label="eSewa">
+  <rect width="120" height="40" rx="6" fill="#60BB46" />
+  <circle cx="22" cy="20" r="10" fill="#FFFFFF" />
+  <path d="M18 20h8M18 17h6M18 23h7" stroke="#60BB46" stroke-width="2.2" stroke-linecap="round" />
+  <text x="40" y="25.5" font-family="Lato, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">eSewa</text>
+</svg>

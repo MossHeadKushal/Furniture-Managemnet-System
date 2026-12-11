@@ -1,0 +1,42 @@
+{
+  "name": "swastik-interior-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Swastik Interior e-commerce & B2B furniture platform",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "migrate": "node src/database/migrate.js",
+    "migrate:test": "NODE_ENV=test node src/database/migrate.js",
+    "seed:admin": "node src/database/seedAdmin.js",
+    "seed:admin:test": "NODE_ENV=test node src/database/seedAdmin.js",
+    "seed:catalog": "node src/database/seedCatalog.js",
+    "seed:inventory": "node src/database/seedInventory.js",
+    "test": "NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest"
+  },
+  "keywords": [
+    "swastik-interior",
+    "express",
+    "postgresql"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
+  }
+}
