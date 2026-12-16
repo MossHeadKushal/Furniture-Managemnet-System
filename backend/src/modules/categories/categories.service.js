@@ -1,4 +1,5 @@
 import { query } from '../../database/pool.js';
+import { storageProvider } from '../../services/storage/storageProvider.js';
 import { AppError } from '../../utils/AppError.js';
 import { slugify } from '../../utils/slugify.js';
 
@@ -162,4 +163,37 @@ export const deleteCategory = async (id) => {
   if (res.rowCount === 0) {
     throw new AppError('Category not found', 404);
   }
+};
+
+export const uploadCategoryImage = async (id, files) => {
+  const numericId = Number.parseInt(id, 10);
+  if (Number.isNaN(numericId)) {
+    throw new AppError('Invalid category ID', 400);
+  }
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new AppError('An image file is required', 400);
+  }
+
+  const existingRes = await query('SELECT id FROM categories WHERE id = $1 LIMIT 1', [numericId]);
+  if (existingRes.rowCount === 0) {
+    throw new AppError('Category not found', 404);
+  }
+
+  const file = files[0];
+  const stored = await storageProvider.save({
+    buffer: file.buffer,
+    originalName: file.originalname,
+    folder: `categories/${numericId}`,
+  });
+
+  const res = await query(
+    `UPDATE categories
+     SET image_url = $1,
+         updated_at = NOW()
+     WHERE id = $2
+     RETURNING *`,
+    [stored.url, numericId]
+  );
+
+  return formatCategory(res.rows[0]);
 };

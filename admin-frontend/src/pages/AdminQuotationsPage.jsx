@@ -35,7 +35,13 @@ export function AdminQuotationsPage() {
     if (detail) {
       const prices = {};
       for (const item of detail.items) {
-        prices[item.id] = item.quotedUnitPrice !== null ? String(item.quotedUnitPrice) : '';
+        const defaultPrice =
+          item.quotedUnitPrice !== null
+            ? item.quotedUnitPrice
+            : item.catalogUnitPrice !== null
+              ? item.catalogUnitPrice
+              : '';
+        prices[item.id] = defaultPrice !== '' ? String(defaultPrice) : '';
       }
       setQuotedPrices(prices);
       setDiscountAmount(String(detail.discountAmount || 0));
@@ -191,35 +197,52 @@ export function AdminQuotationsPage() {
               </div>
 
               <div className="flex flex-col gap-3">
-                {detail.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-3 bg-surface border border-outline-variant rounded flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="font-title text-title-md text-on-surface">
-                        {item.productName} ({item.variantName})
-                      </p>
-                      <p className="font-mono text-mono-sm text-on-surface-variant">
-                        SKU: {item.sku} • Requested Qty: {item.requestedQty}
-                      </p>
+                {detail.items.map((item) => {
+                  const activeUnitPrice = Number(quotedPrices[item.id] || 0);
+                  const lineTotal = activeUnitPrice * item.requestedQty;
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-3.5 bg-surface border border-outline-variant rounded-lg flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-title text-title-md text-on-surface">
+                          {item.productName} ({item.variantName})
+                        </p>
+                        <p className="font-mono text-mono-sm text-on-surface-variant">
+                          SKU: {item.sku} • Requested Qty: {item.requestedQty}
+                          {item.catalogUnitPrice !== null && (
+                            <> • Catalog Unit: {formatNPR(item.catalogUnitPrice)}</>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <label className="flex items-center gap-2">
+                          <span className="font-label text-label-sm">Unit Price (NPR):</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            disabled={detail.status === 'converted'}
+                            value={quotedPrices[item.id] ?? ''}
+                            onChange={(e) =>
+                              setQuotedPrices((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="w-32 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm"
+                          />
+                        </label>
+                        <div className="text-right min-w-[110px]">
+                          <span className="block font-label text-label-sm text-on-surface-variant">
+                            Line Total
+                          </span>
+                          <span className="font-mono text-mono-md font-semibold text-on-surface">
+                            {formatNPR(lineTotal)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <label className="flex items-center gap-2">
-                      <span className="font-label text-label-sm">Unit Price (NPR):</span>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        disabled={detail.status === 'converted'}
-                        value={quotedPrices[item.id] ?? ''}
-                        onChange={(e) =>
-                          setQuotedPrices((prev) => ({ ...prev, [item.id]: e.target.value }))
-                        }
-                        className="w-32 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm"
-                      />
-                    </label>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -257,12 +280,32 @@ export function AdminQuotationsPage() {
                 </label>
               </div>
 
-              {detail.totalAmount > 0 && (
-                <div className="p-3 bg-surface border border-outline-variant rounded flex justify-between font-title text-title-md">
-                  <span>Quoted Total</span>
-                  <span className="font-mono">{formatNPR(detail.totalAmount)}</span>
-                </div>
-              )}
+              {(() => {
+                const liveSubtotal = detail.items.reduce(
+                  (sum, it) => sum + Number(quotedPrices[it.id] || 0) * it.requestedQty,
+                  0
+                );
+                const liveDiscount = Number(discountAmount || 0);
+                const liveTotal = Math.max(0, liveSubtotal - liveDiscount);
+                return (
+                  <div className="p-4 bg-surface border border-outline-variant rounded-lg flex flex-col gap-1.5">
+                    <div className="flex justify-between font-body text-body-sm text-on-surface-variant">
+                      <span>Subtotal</span>
+                      <span className="font-mono">{formatNPR(liveSubtotal)}</span>
+                    </div>
+                    {liveDiscount > 0 && (
+                      <div className="flex justify-between font-body text-body-sm text-success">
+                        <span>Discount</span>
+                        <span className="font-mono">- {formatNPR(liveDiscount)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-title text-title-md text-on-surface pt-1.5 border-t border-outline-variant">
+                      <span>Total Quotation Price</span>
+                      <span className="font-mono font-bold">{formatNPR(liveTotal)}</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {detail.status !== 'converted' && detail.status !== 'accepted' && (
                 <div className="flex flex-wrap gap-2">

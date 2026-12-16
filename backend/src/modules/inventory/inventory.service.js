@@ -468,3 +468,106 @@ export const transferInventory = async (
     };
   });
 };
+
+export const listSimpleInventory = async ({ search } = {}) => {
+  const conditions = [];
+  const params = [];
+
+  if (search) {
+    params.push(`%${search}%`);
+    conditions.push(
+      `(pv.sku ILIKE $${params.length} OR pv.variant_name ILIKE $${params.length} OR p.name ILIKE $${params.length} OR c.name ILIKE $${params.length})`
+    );
+  }
+
+  const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const res = await query(
+    `SELECT pv.id AS variant_id,
+            pv.sku,
+            pv.variant_name,
+            pv.is_active AS variant_active,
+            p.id AS product_id,
+            p.name AS product_name,
+            p.is_active AS product_active,
+            c.name AS category_name,
+            (SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.display_order ASC, pi.id ASC LIMIT 1) AS primary_image,
+            COALESCE(SUM(i.physical_qty), 0)::int AS physical_qty,
+            COALESCE(SUM(i.reserved_qty), 0)::int AS reserved_qty,
+            COALESCE(SUM(i.available_qty), 0)::int AS available_qty
+     FROM product_variants pv
+     JOIN products p ON p.id = pv.product_id
+     LEFT JOIN categories c ON c.id = p.category_id
+     LEFT JOIN inventory i ON i.variant_id = pv.id
+     ${whereSql}
+     GROUP BY pv.id, p.id, c.name
+     ORDER BY p.name ASC, pv.variant_name ASC`,
+    params
+  );
+
+  return res.rows.map((row) => ({
+    variantId: row.variant_id,
+    sku: row.sku,
+    variantName: row.variant_name,
+    variantActive: row.variant_active,
+    productId: row.product_id,
+    productName: row.product_name,
+    productActive: row.product_active,
+    categoryName: row.category_name || 'Uncategorized',
+    primaryImage: row.primary_image || null,
+    physicalQty: row.physical_qty,
+    reservedQty: row.reserved_qty,
+    availableQty: row.available_qty,
+  }));
+};
+
+export const setVariantStock = async ({ variantId, quantity }, userId) => {
+  return withTransaction(async (client) => {
+    const whRes = await client.query(
+      `SELECT id FROM warehouses WHERE is_active = TRUE
+       ORDER BY CASE WHEN code = 'KTM-MAIN' THEN 0 ELSE 1 END, id ASC
+       LIMIT 1`
+    );
+    if (whRes.rowCount === 0) {
+      throw new AppError('No active warehouse found to store stock', 400);
+    }
+    const primaryWarehouseId = whRes.rows[0].id;
+
+    const existingRows = await client.query(
+      `SELECT warehouse_id, physical_qty, reserved_qty FROM inventory WHERE variant_id = $1 FOR UPDATE`,
+      [variantId]
+    );
+
+    const targetRow = existingRows.rows.find((r) => r.warehouse_id === primaryWarehouseId);
+    const otherPhysical = existingRows.rows
+      .filter((r) => r.warehouse_id !== primaryWarehouseId)
+      .reduce((sum, r) => sum + Number(r.physical_qty || 0), 0);
+    const totalReserved = existingRows.rows.reduce((sum, r) => sum + Number(r.reserved_qty || 0), 0);
+
+    if (quantity < totalReserved) {
+      throw new AppError(
+        `Cannot set physical stock below reserved quantity (${totalReserved})`,
+        400
+      );
+    }
+
+    const desiredPrimaryPhysical = Math.max(0, quantity - otherPhysical);
+    const currentPrimaryPhysical = targetRow ? Number(targetRow.physical_qty || 0) : 0;
+    const delta = desiredPrimaryPhysical - currentPrimaryPhysical;
+
+    if (delta === 0) {
+      return { variantId, physicalQty: quantity, unchanged: true };
+    }
+
+    return applyStockMovementInTx(client, {
+      variantId,
+      warehouseId: primaryWarehouseId,
+      movementType: 'adjustment',
+      quantity: delta,
+      reason: 'Manual stock update',
+      referenceType: 'manual_entry',
+      referenceId: `INV-${Date.now()}`,
+      userId,
+    });
+  });
+};

@@ -4,6 +4,41 @@
 
 @layer base {
   body {
-    @apply bg-surface text-on-surface font-body antialiased;
+    @apply bg-[#F7F7F5] text-charcoal-black font-body antialiased;
+  }
+
+  button,
+  [type='button'],
+  [type='submit'],
+  a.bg-primary,
+  a.bg-charcoal-black {
+    @apply rounded-full transition-colors duration-300 ease-out;
+  }
+}
+
+@layer components {
+  button.bg-primary,
+  button.bg-charcoal-black,
+  [type='button'].bg-primary,
+  [type='submit'].bg-primary,
+  [type='button'].bg-charcoal-black,
+  [type='submit'].bg-charcoal-black,
+  a.bg-primary,
+  a.bg-charcoal-black {
+    background-image: linear-gradient(to right, #4A3025 50%, #222222 50%);
+    background-size: 200% 100%;
+    background-position: 100% 0;
+    transition: background-position 300ms ease-out, color 300ms ease-out, border-color 300ms ease-out;
+  }
+
+  button.bg-primary:hover:not(:disabled),
+  button.bg-charcoal-black:hover:not(:disabled),
+  [type='button'].bg-primary:hover:not(:disabled),
+  [type='submit'].bg-primary:hover:not(:disabled),
+  [type='button'].bg-charcoal-black:hover:not(:disabled),
+  [type='submit'].bg-charcoal-black:hover:not(:disabled),
+  a.bg-primary:hover,
+  a.bg-charcoal-black:hover {
+    background-position: 0 0;
   }
 }

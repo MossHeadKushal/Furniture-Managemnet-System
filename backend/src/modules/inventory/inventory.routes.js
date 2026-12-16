@@ -6,7 +6,7 @@ import {
 } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import * as inventoryController from './inventory.controller.js';
-import { adjustInventorySchema, transferInventorySchema } from './inventory.schema.js';
+import { adjustInventorySchema, setStockSchema, transferInventorySchema } from './inventory.schema.js';
 
 const router = Router();
 
@@ -18,6 +18,13 @@ router.get(
 );
 
 router.get(
+  '/simple',
+  authenticateToken,
+  authorizeRoles('admin', 'staff'),
+  inventoryController.getSimpleInventory
+);
+
+router.get(
   '/movements',
   authenticateToken,
   authorizeRoles('admin', 'staff'),
@@ -25,6 +32,14 @@ router.get(
 );
 
 router.get('/:variantId', optionalAuthenticateToken, inventoryController.getVariantInventory);
+
+router.post(
+  '/set-stock',
+  authenticateToken,
+  authorizeRoles('admin', 'staff'),
+  validateBody(setStockSchema),
+  inventoryController.setStock
+);
 
 router.post(
   '/adjust',

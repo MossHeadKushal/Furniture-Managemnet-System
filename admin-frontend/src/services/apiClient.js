@@ -14,7 +14,7 @@ export const setCsrfToken = (token) => {
 };
 
 export const getCsrfTokenFromCookie = () => {
-  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+  const match = document.cookie.match(/(?:^|;\s*)admin_csrf_token=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : inMemoryCsrfToken;
 };
 
@@ -24,6 +24,7 @@ export const apiClient = axios.create({
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
+    'X-Portal': 'admin',
   },
 });
 

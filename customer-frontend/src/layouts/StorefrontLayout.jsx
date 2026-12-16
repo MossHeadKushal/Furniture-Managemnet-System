@@ -1,14 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
-import { Heart, LogOut, Menu, Package, Search, ShoppingBag, User } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import {
+  Building2,
+  Heart,
+  Menu,
+  Package,
+  Search,
+  ShoppingBag,
+  User,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import logoImage from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
 import { fetchCart, fetchWishlist } from '../services/shopService';
 
+const POPULAR_SEARCHES = ['Sofa', 'Bed', 'Dining Table', 'Chair', 'Walnut', 'Oak', 'Wardrobe'];
+
 export function StorefrontLayout({ children }) {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const searchInputRef = useRef(null);
 
   const { data: cart } = useQuery({
     queryKey: ['cart'],
@@ -24,111 +39,121 @@ export function StorefrontLayout({ children }) {
 
   const cartCount = isAuthenticated ? cart?.itemCount || 0 : 0;
   const wishlistCount = isAuthenticated ? wishlist.length : 0;
+  const prevCartCountRef = useRef(cartCount);
+  const [cartPop, setCartPop] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+  useEffect(() => {
+    if (cartCount > prevCartCountRef.current) {
+      setCartPop(true);
+      const t = window.setTimeout(() => setCartPop(false), 350);
+      prevCartCountRef.current = cartCount;
+      return () => window.clearTimeout(t);
+    }
+    prevCartCountRef.current = cartCount;
+    return undefined;
+  }, [cartCount]);
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
+
+  const b2bTarget =
+    user?.businessStatus === 'approved'
+      ? '/b2b'
+      : user?.businessStatus
+        ? '/business/status'
+        : '/business/register';
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchTerm.trim();
+    setSearchOpen(false);
+    navigate(q ? `/products?search=${encodeURIComponent(q)}` : '/products');
   };
+
+  const handleQuickSearch = (term) => {
+    setSearchTerm(term);
+    setSearchOpen(false);
+    navigate(`/products?search=${encodeURIComponent(term)}`);
+  };
+
+  const navLinkClass = ({ isActive }) =>
+    `nav-link-hover font-label text-[14px] font-semibold py-1.5 transition-colors duration-300 ${
+      isActive
+        ? 'nav-link-active text-primary'
+        : 'text-on-surface-variant hover:text-primary'
+    }`;
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
-      {/* Top Announcement Bar */}
-      <div className="bg-dark-walnut text-on-dark-walnut py-2 px-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <p className="font-body text-body-sm">
-            Complimentary White-Glove Delivery in Kathmandu Valley on Orders Over NPR 75,000
-          </p>
-          <span className="font-mono text-mono-sm text-warm-beige">Currency: NPR</span>
-        </div>
-      </div>
-
       {/* Primary Header */}
       <header className="bg-surface-container-low border-b border-outline-variant sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 lg:h-20 gap-4">
-            <div className="flex items-center gap-4">
+        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] h-20 gap-4">
+            <div className="flex items-center gap-3 justify-start">
               <button
                 type="button"
                 aria-label="Open menu"
                 onClick={() => setMobileOpen((o) => !o)}
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-outline-variant text-on-surface hover:border-primary"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant text-on-surface hover:border-primary hover:bg-surface transition-all duration-300"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-4 h-4" />
               </button>
-              <Link
-                to={user?.businessStatus === 'approved' ? '/b2b' : '/business/register'}
-                className="hidden lg:inline-flex items-center font-label text-label-sm uppercase tracking-wider text-primary hover:text-charcoal-black border-r border-outline-variant pr-4 py-1 shrink-0"
-              >
-                B2B / Wholesale
+              <Link to="/" className="flex items-center shrink-0 group">
+                <img
+                  src={logoImage}
+                  alt="Swastik Interior"
+                  className="h-11 lg:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                />
               </Link>
-              <Link to="/" className="flex items-center gap-2.5 shrink-0">
-                <span className="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center font-headline text-title-md">
-                  S
-                </span>
-                <span className="font-headline text-headline-sm text-on-surface tracking-tight">
-                  SWASTIK INTERIOR
-                </span>
+              <Link
+                to={b2bTarget}
+                className="btn-sweep-secondary hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary-container/45 font-label text-[14px] font-semibold text-primary hover:border-primary whitespace-nowrap shrink-0"
+              >
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
+                <span>B2B / Wholesale</span>
               </Link>
             </div>
 
             <nav aria-label="Primary" className="hidden lg:flex items-center gap-6">
-              <Link
-                to="/"
-                className="font-label text-label-md text-on-surface-variant hover:text-primary py-1"
-              >
+              <NavLink to="/" end className={navLinkClass}>
                 Home
-              </Link>
-              <Link
-                to="/products"
-                className="font-label text-label-md text-on-surface-variant hover:text-primary py-1"
-              >
+              </NavLink>
+              <NavLink to="/products" className={navLinkClass}>
                 Shop
-              </Link>
-              <Link
-                to="/categories"
-                className="font-label text-label-md text-on-surface-variant hover:text-primary py-1"
-              >
-                Categories
-              </Link>
-              <Link
-                to="/about"
-                className="font-label text-label-md text-on-surface-variant hover:text-primary py-1"
-              >
+              </NavLink>
+              <NavLink to="/about" className={navLinkClass}>
                 About Us
-              </Link>
-              <Link
-                to="/contact"
-                className="font-label text-label-md text-on-surface-variant hover:text-primary py-1"
-              >
+              </NavLink>
+              <NavLink to="/contact" className={navLinkClass}>
                 Contact Us
-              </Link>
-              {isAuthenticated && (
-                <Link
-                  to="/orders"
-                  className="font-label text-label-md text-on-surface-variant hover:text-primary py-1"
-                >
-                  My Orders
-                </Link>
-              )}
+              </NavLink>
             </nav>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                to="/products"
-                aria-label="Search products"
-                className="inline-flex items-center justify-center w-10 h-10 rounded text-on-surface hover:bg-surface"
+            <div className="flex items-center gap-1.5 shrink-0 justify-end">
+              <button
+                type="button"
+                aria-label="Toggle product search"
+                onClick={() => setSearchOpen((o) => !o)}
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition-all duration-300 ${
+                  searchOpen
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface hover:bg-primary-container/60 hover:text-primary'
+                }`}
               >
-                <Search className="w-5 h-5" />
-              </Link>
+                {searchOpen ? <X className="w-[18px] h-[18px]" /> : <Search className="w-[18px] h-[18px]" />}
+              </button>
 
               <Link
                 to="/wishlist"
                 aria-label="Wishlist"
-                className="relative inline-flex items-center justify-center w-10 h-10 rounded text-on-surface hover:bg-surface"
+                className="relative inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-primary-container/60 hover:text-primary transition-all duration-300"
               >
-                <Heart className="w-5 h-5" />
+                <Heart className="w-[18px] h-[18px]" />
                 {wishlistCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-secondary text-on-secondary font-label text-label-sm flex items-center justify-center tabular-nums">
+                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-secondary text-on-secondary font-label text-[10px] flex items-center justify-center tabular-nums">
                     {wishlistCount}
                   </span>
                 )}
@@ -137,55 +162,86 @@ export function StorefrontLayout({ children }) {
               <Link
                 to="/cart"
                 aria-label="Shopping cart"
-                className="relative inline-flex items-center justify-center w-10 h-10 rounded text-on-surface hover:bg-surface"
+                className="relative inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-primary-container/60 hover:text-primary transition-all duration-300"
               >
-                <ShoppingBag className="w-5 h-5" />
+                <ShoppingBag className="w-[18px] h-[18px]" />
                 {cartCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center tabular-nums">
+                  <span
+                    className={`absolute top-1 right-1 w-4 h-4 rounded-full bg-primary text-on-primary font-label text-[10px] flex items-center justify-center tabular-nums ${
+                      cartPop ? 'animate-pop' : ''
+                    }`}
+                  >
                     {cartCount}
                   </span>
                 )}
               </Link>
 
               {isAuthenticated ? (
-                <div className="flex items-center gap-2">
-                  <Link
-                    to="/profile"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-outline-variant text-on-surface hover:border-primary"
-                  >
-                    <User className="w-4 h-4" />
-                    <span className="font-label text-label-md hidden sm:inline">
-                      {user?.fullName}
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    aria-label="Sign out"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-outline-variant text-on-surface-variant hover:border-error hover:text-error"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </button>
-                </div>
+                <Link
+                  to="/profile"
+                  aria-label="Open customer dashboard"
+                  className="btn-sweep-secondary ml-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant text-[14px] font-semibold text-on-surface hover:border-primary"
+                >
+                  <User className="w-4 h-4" />
+                  <span className="hidden sm:inline">{user?.fullName}</span>
+                </Link>
               ) : (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 ml-1">
                   <Link
                     to="/login"
-                    className="px-3.5 py-2 rounded border border-outline-variant font-label text-label-md text-on-surface hover:border-primary"
+                    className="btn-sweep px-5 py-1.5 rounded-full bg-primary text-on-primary border border-primary font-label text-[14px] font-semibold"
                   >
                     Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="px-3.5 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-charcoal-black"
-                  >
-                    Register
                   </Link>
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* Global Search Bar Dropdown */}
+        {searchOpen && (
+          <div className="animate-slide-in-up border-t border-outline-variant bg-pure-white shadow-md">
+            <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-3">
+              <form
+                onSubmit={handleSearchSubmit}
+                className="flex items-center gap-2 border-2 border-primary rounded-full px-4 py-1.5 bg-pure-white focus-within:ring-2 focus-within:ring-primary/20"
+              >
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search products"
+                  className="flex-1 bg-transparent py-1.5 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label="Submit search"
+                  className="w-9 h-9 rounded-full bg-charcoal-black text-pure-white flex items-center justify-center hover:bg-primary transition-colors shrink-0"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-label text-label-sm text-on-surface font-semibold mr-1">
+                  Popular searches
+                </span>
+                {POPULAR_SEARCHES.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => handleQuickSearch(term)}
+                    className="px-3 py-1 rounded-full border border-outline-variant bg-surface text-body-sm text-on-surface hover:border-primary hover:bg-primary-container/50 transition-colors"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {mobileOpen && (
           <div className="lg:hidden border-t border-outline-variant bg-surface-container-low px-4 py-4 flex flex-col gap-2">
@@ -195,9 +251,6 @@ export function StorefrontLayout({ children }) {
             <Link to="/products" onClick={() => setMobileOpen(false)} className="font-label text-label-md py-1">
               Shop
             </Link>
-            <Link to="/categories" onClick={() => setMobileOpen(false)} className="font-label text-label-md py-1">
-              Categories
-            </Link>
             <Link to="/about" onClick={() => setMobileOpen(false)} className="font-label text-label-md py-1">
               About Us
             </Link>
@@ -205,7 +258,7 @@ export function StorefrontLayout({ children }) {
               Contact Us
             </Link>
             <Link
-              to={user?.businessStatus === 'approved' ? '/b2b' : '/business/register'}
+              to={b2bTarget}
               onClick={() => setMobileOpen(false)}
               className="font-label text-label-md text-primary py-1"
             >
@@ -232,7 +285,7 @@ export function StorefrontLayout({ children }) {
 
       {/* Footer */}
       <footer className="bg-charcoal-black text-on-charcoal-black py-12 border-t border-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-on-surface-variant">
+        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-on-surface-variant">
           <div className="flex flex-col gap-2">
             <span className="font-headline text-headline-sm text-pure-white">SWASTIK INTERIOR</span>
             <p className="font-body text-body-sm text-warm-beige">
@@ -270,7 +323,7 @@ export function StorefrontLayout({ children }) {
             </Link>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-body text-body-sm text-warm-beige">
             © 2026 Swastik Interior. All rights reserved.
           </p>

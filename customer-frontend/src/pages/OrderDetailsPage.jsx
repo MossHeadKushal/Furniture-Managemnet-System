@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { OrderTimeline } from '../components/OrderTimeline';
 import { StatusBadge } from '../components/StatusBadge';
 import {
   fetchOrderDetails,
@@ -42,7 +43,7 @@ export function OrderDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-on-surface-variant">
         Loading order details...
       </div>
     );
@@ -50,7 +51,7 @@ export function OrderDetailsPage() {
 
   if (isError || !order) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 font-body text-body-md text-error">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-error">
         Order not found.
       </div>
     );
@@ -62,7 +63,7 @@ export function OrderDetailsPage() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6">
       <Link
         to="/orders"
         className="inline-flex items-center gap-1 font-label text-label-md text-on-surface-variant hover:text-primary w-fit"
@@ -107,25 +108,10 @@ export function OrderDetailsPage() {
               </span>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {TRACKING_STEPS.map((step, idx) => {
-              const isCompleted = currentStepIdx >= idx;
-              return (
-                <div
-                  key={step}
-                  className={`p-3 rounded border ${
-                    isCompleted
-                      ? 'bg-primary-container border-primary text-on-primary-container'
-                      : 'bg-surface border-outline-variant text-on-surface-variant'
-                  }`}
-                >
-                  <p className="font-label text-label-sm capitalize">
-                    {idx + 1}. {step}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+          <OrderTimeline
+            orderStatus={order.orderStatus}
+            deliveryStatus={order.delivery?.status}
+          />
         </section>
       )}
 

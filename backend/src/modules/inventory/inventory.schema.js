@@ -26,3 +26,8 @@ export const transferInventorySchema = z
     message: 'Source and destination warehouses must be different',
     path: ['toWarehouseId'],
   });
+
+export const setStockSchema = z.object({
+  variantId: z.coerce.number().int().positive('Variant ID is required'),
+  quantity: z.coerce.number().int('Stock quantity must be a whole number').min(0, 'Stock cannot be negative'),
+});

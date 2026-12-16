@@ -28,6 +28,7 @@ export function ProductDetailsPage() {
   const [selectedImageUrl, setSelectedImageUrl] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [cartFeedback, setCartFeedback] = useState({ type: '', text: '' });
+  const [heartPop, setHeartPop] = useState(false);
 
   const { data: product, isLoading, isError } = useQuery({
     queryKey: ['public-product', id],
@@ -107,7 +108,7 @@ export function ProductDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-on-surface-variant">
         Loading product details...
       </div>
     );
@@ -115,7 +116,7 @@ export function ProductDetailsPage() {
 
   if (isError || !product) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-error">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-error">
         Product not found or unavailable.
       </div>
     );
@@ -155,6 +156,8 @@ export function ProductDetailsPage() {
       navigate('/login');
       return;
     }
+    setHeartPop(true);
+    window.setTimeout(() => setHeartPop(false), 350);
     wishlistMutation.mutate();
   };
 
@@ -163,7 +166,7 @@ export function ProductDetailsPage() {
     product.productType === 'standard' && inventory && !inventory.inStock;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
       <nav className="font-body text-body-sm text-on-surface-variant mb-6">
         <Link to="/" className="hover:text-primary">
           Home
@@ -181,9 +184,10 @@ export function ProductDetailsPage() {
           <div className="aspect-[4/3] bg-surface-container-low border border-outline-variant rounded overflow-hidden flex items-center justify-center">
             {selectedImageUrl ? (
               <img
+                key={selectedImageUrl}
                 src={selectedImageUrl}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                className="animate-crossfade w-full h-full object-cover"
               />
             ) : (
               <span className="font-headline text-headline-md text-on-surface-variant">
@@ -233,56 +237,25 @@ export function ProductDetailsPage() {
                       : 'Out of Stock'}
                   </StatusBadge>
                 )}
-                <StatusBadge
-                  variant={product.productType === 'made_to_order' ? 'warning' : 'neutral'}
-                >
-                  {product.productType === 'made_to_order' ? 'Made to Order' : 'Standard'}
-                </StatusBadge>
               </div>
             </div>
 
             <h1 className="font-headline text-headline-lg text-on-surface">{product.name}</h1>
 
             <div className="flex items-baseline gap-3 pt-1">
-              <p className="font-headline text-headline-md text-on-surface tabular-nums">
+              <p className="font-headline text-headline-lg text-on-surface tabular-nums">
                 {displayPrice !== undefined ? formatNPR(displayPrice) : 'Price on request'}
               </p>
               {pricing?.isApprovedBusiness &&
                 pricing.effectivePrice < pricing.retailPrice && (
-                  <span className="font-body text-body-md text-on-surface-variant line-through tabular-nums">
+                  <span className="font-body text-body-lg text-on-surface-variant line-through tabular-nums">
                     {formatNPR(pricing.retailPrice)}
                   </span>
                 )}
             </div>
 
-            {pricing?.isApprovedBusiness && (
-              <div className="mt-2 p-3.5 bg-surface-container border border-outline-variant rounded flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-label text-label-sm text-primary uppercase">
-                    Approved Business Wholesale Pricing
-                  </span>
-                  <span className="font-mono text-mono-sm text-on-surface">
-                    MOQ: {pricing.minimumOrderQty} unit(s)
-                  </span>
-                </div>
-                {pricing.wholesaleTiers.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {pricing.wholesaleTiers.map((tier) => (
-                      <span
-                        key={tier.id}
-                        className="px-2.5 py-1 bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm"
-                      >
-                        {tier.minQty}
-                        {tier.maxQty ? `–${tier.maxQty}` : '+'}: {formatNPR(tier.unitPrice)}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
             {product.description && (
-              <p className="font-body text-body-md text-on-surface-variant pt-2">
+              <p className="font-body text-body-lg text-on-surface-variant pt-2 max-w-prose">
                 {product.description}
               </p>
             )}
@@ -315,7 +288,7 @@ export function ProductDetailsPage() {
                 type="button"
                 disabled={!selectedVariant || isOutOfStock || addToCartMutation.isPending}
                 onClick={handleAddToCart}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-6 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-charcoal-black disabled:opacity-50 transition-colors"
+                className="btn-sweep flex-1 inline-flex items-center justify-center gap-2 py-3 px-6 bg-primary text-on-primary border border-primary rounded-full font-label text-label-lg disabled:opacity-50"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{addToCartMutation.isPending ? 'Adding...' : 'Add to Cart'}</span>
@@ -325,13 +298,17 @@ export function ProductDetailsPage() {
                 type="button"
                 onClick={handleWishlist}
                 aria-label="Save to wishlist"
-                className={`w-11 h-11 rounded border flex items-center justify-center transition-colors ${
+                className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
                   isWishlisted
                     ? 'border-primary bg-primary-container text-primary'
                     : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary'
                 }`}
               >
-                <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-primary' : ''}`} />
+                <Heart
+                  className={`w-5 h-5 transition-transform duration-200 ${
+                    isWishlisted ? 'fill-primary' : ''
+                  } ${heartPop ? 'animate-pop' : ''}`}
+                />
               </button>
             </div>
 
@@ -339,14 +316,14 @@ export function ProductDetailsPage() {
               type="button"
               disabled={!selectedVariant || isOutOfStock || buyNowMutation.isPending}
               onClick={handleBuyNow}
-              className="w-full py-3 px-6 bg-charcoal-black text-on-charcoal-black rounded font-label text-label-lg hover:bg-primary disabled:opacity-50 transition-colors"
+              className="btn-sweep-secondary w-full py-3 px-6 bg-surface-container-low text-primary border border-primary rounded-full font-label text-label-lg disabled:opacity-50"
             >
               {buyNowMutation.isPending ? 'Preparing Checkout...' : 'Proceed to Checkout'}
             </button>
 
             {cartFeedback.text && (
               <div
-                className={`p-3 rounded border border-outline-variant font-body text-body-sm flex items-center justify-between ${
+                className={`animate-slide-in-up p-3 rounded border border-outline-variant font-body text-body-sm flex items-center justify-between ${
                   cartFeedback.type === 'success'
                     ? 'bg-success-container text-on-success-container'
                     : 'bg-error-container text-on-error-container'

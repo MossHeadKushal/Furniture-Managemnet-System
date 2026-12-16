@@ -21,9 +21,6 @@ const ProductDetailAdminPage = lazy(() =>
 const CategoriesPage = lazy(() =>
   import('../pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage }))
 );
-const WarehousesPage = lazy(() =>
-  import('../pages/WarehousesPage').then((m) => ({ default: m.WarehousesPage }))
-);
 const InventoryPage = lazy(() =>
   import('../pages/InventoryPage').then((m) => ({ default: m.InventoryPage }))
 );
@@ -35,15 +32,6 @@ const AdminQuotationsPage = lazy(() =>
 );
 const OrdersPaymentsPage = lazy(() =>
   import('../pages/OrdersPaymentsPage').then((m) => ({ default: m.OrdersPaymentsPage }))
-);
-const SuppliersPage = lazy(() =>
-  import('../pages/SuppliersPage').then((m) => ({ default: m.SuppliersPage }))
-);
-const PurchaseOrdersPage = lazy(() =>
-  import('../pages/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage }))
-);
-const FulfillmentPage = lazy(() =>
-  import('../pages/FulfillmentPage').then((m) => ({ default: m.FulfillmentPage }))
 );
 const BusinessApprovalsPage = lazy(() =>
   import('../pages/BusinessApprovalsPage').then((m) => ({ default: m.BusinessApprovalsPage }))
@@ -94,14 +82,10 @@ export function AdminRoutes() {
           <Route path="/products/:id" element={<ProductDetailAdminPage />} />
           <Route path="/products/:id/edit" element={<ProductFormPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/warehouses" element={<WarehousesPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/quotations" element={<AdminQuotationsPage />} />
           <Route path="/orders" element={<OrdersPaymentsPage />} />
-          <Route path="/suppliers" element={<SuppliersPage />} />
-          <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
-          <Route path="/fulfillment" element={<FulfillmentPage />} />
           <Route path="/businesses" element={<BusinessApprovalsPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/reports" element={<ReportsPage />} />

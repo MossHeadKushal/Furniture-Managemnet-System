@@ -71,10 +71,21 @@ export const listProducts = async (filters = {}) => {
       conditions.push(`(p.category_id = $${params.length} OR c.parent_id = $${params.length})`);
     }
   } else if (filters.categorySlug) {
-    params.push(filters.categorySlug);
-    conditions.push(
-      `(c.slug = $${params.length} OR EXISTS (SELECT 1 FROM categories pc WHERE pc.id = c.parent_id AND pc.slug = $${params.length}))`
-    );
+    const slugs = String(filters.categorySlug)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (slugs.length === 1) {
+      params.push(slugs[0]);
+      conditions.push(
+        `(c.slug = $${params.length} OR EXISTS (SELECT 1 FROM categories pc WHERE pc.id = c.parent_id AND pc.slug = $${params.length}))`
+      );
+    } else if (slugs.length > 1) {
+      params.push(slugs);
+      conditions.push(
+        `(c.slug = ANY($${params.length}::text[]) OR EXISTS (SELECT 1 FROM categories pc WHERE pc.id = c.parent_id AND pc.slug = ANY($${params.length}::text[])))`
+      );
+    }
   }
 
   if (filters.productType && ['standard', 'made_to_order'].includes(filters.productType)) {

@@ -19,7 +19,7 @@ export function WishlistPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <h1 className="font-headline text-headline-lg text-on-surface mb-6">My Wishlist</h1>
 
       {isLoading ? (
@@ -67,7 +67,7 @@ export function WishlistPage() {
                   >
                     {item.name}
                   </Link>
-                  <p className="font-mono text-mono-md text-on-surface-variant mt-1">
+                  <p className="font-title text-[20px] font-bold text-on-surface mt-1 tabular-nums">
                     {item.minPrice !== null ? formatNPR(item.minPrice) : 'Price on request'}
                   </p>
                 </div>

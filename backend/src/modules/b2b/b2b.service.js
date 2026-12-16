@@ -60,6 +60,10 @@ const formatQuotation = (row, items = []) => ({
     variantName: it.variant_name,
     sku: it.sku,
     requestedQty: it.requested_qty,
+    catalogUnitPrice:
+      it.catalog_unit_price !== undefined && it.catalog_unit_price !== null
+        ? Number(it.catalog_unit_price)
+        : null,
     quotedUnitPrice: it.quoted_unit_price !== null ? Number(it.quoted_unit_price) : null,
     lineTotal: Number(it.line_total),
     notes: it.notes,
@@ -301,7 +305,11 @@ export const getQuotationById = async (user, idOrNumber) => {
   }
 
   const itemsRes = await query(
-    'SELECT * FROM quotation_items WHERE quotation_id = $1 ORDER BY id ASC',
+    `SELECT qi.*, pv.retail_price AS catalog_unit_price
+     FROM quotation_items qi
+     LEFT JOIN product_variants pv ON pv.id = qi.variant_id
+     WHERE qi.quotation_id = $1
+     ORDER BY qi.id ASC`,
     [row.id]
   );
 

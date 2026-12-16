@@ -92,7 +92,7 @@ export function CheckoutPage() {
 
   if (loadingCart) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-on-surface-variant">
         Preparing checkout...
       </div>
     );
@@ -108,7 +108,7 @@ export function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center flex flex-col items-center gap-4">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center flex flex-col items-center gap-4">
         <h1 className="font-headline text-headline-md text-on-surface">
           Your cart is empty
         </h1>
@@ -123,7 +123,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <h1 className="font-headline text-headline-lg text-on-surface">Checkout</h1>
         <span className="inline-flex items-center gap-1.5 font-label text-label-md text-success">
@@ -307,78 +307,87 @@ export function CheckoutPage() {
           </section>
 
           {/* Payment Method */}
-          <section className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-4">
-            <h2 className="font-headline text-headline-sm text-on-surface pb-3 border-b border-outline-variant">
-              Payment Method
-            </h2>
-            <div className="flex flex-col gap-2.5">
+          <section className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-5">
+            <div className="flex items-center gap-3">
+              <h2 className="font-title text-title-md tracking-wide uppercase text-on-surface-variant">
+                PAYMENT <span className="text-on-surface font-bold">METHOD</span>
+              </h2>
+              <span className="h-[1.5px] w-16 bg-charcoal-black/70" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
+                {
+                  id: 'khalti',
+                  label: 'Khalti',
+                  logo: '/images/khalti.svg',
+                },
+                {
+                  id: 'esewa',
+                  label: 'eSewa',
+                  logo: '/images/esewa.svg',
+                },
+                {
+                  id: 'cod',
+                  label: 'CASH ON DELIVERY',
+                },
+                {
+                  id: 'bank_transfer',
+                  label: 'BANK TRANSFER',
+                },
                 ...(user?.role === 'business'
                   ? [
                       {
                         id: 'credit',
-                        label: 'Business Credit (Net-30)',
-                        desc: 'Charged to your approved B2B credit limit',
+                        label: 'BUSINESS CREDIT (NET-30)',
                       },
                     ]
                   : []),
-                {
-                  id: 'cod',
-                  label: 'Cash on Delivery (COD)',
-                  desc: 'Pay cash upon white-glove inspection; verified by delivery team/admin',
-                },
-                {
-                  id: 'esewa',
-                  label: 'eSewa (Online Payment Gateway)',
-                  desc: 'Pay via eSewa wallet; payment remains pending until gateway confirmation',
-                  logo: '/images/esewa.svg',
-                },
-                {
-                  id: 'khalti',
-                  label: 'Khalti (Online Payment Gateway)',
-                  desc: 'Pay via Khalti wallet; payment remains pending until gateway confirmation',
-                  logo: '/images/khalti.svg',
-                },
-                {
-                  id: 'bank_transfer',
-                  label: 'Bank Transfer',
-                  desc: 'Transfer directly to Swastik Interior bank account; pending verification',
-                },
-              ].map((pm) => (
-                <label
-                  key={pm.id}
-                  className={`p-3.5 rounded border cursor-pointer flex items-center justify-between gap-3 ${
-                    paymentOption === pm.id
-                      ? 'border-2 border-primary bg-surface'
-                      : 'border-outline-variant'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
+              ].map((pm) => {
+                const selected = paymentOption === pm.id;
+                return (
+                  <label
+                    key={pm.id}
+                    className={`px-4 py-4 rounded-sm border cursor-pointer flex items-center gap-4 transition-all duration-300 bg-pure-white ${
+                      selected
+                        ? 'border-primary ring-1 ring-primary shadow-sm scale-[1.01]'
+                        : 'border-outline-variant hover:border-primary/50 hover:-translate-y-0.5'
+                    }`}
+                  >
                     <input
                       type="radio"
                       name="paymentMethod"
-                      checked={paymentOption === pm.id}
+                      checked={selected}
                       onChange={() => setPaymentOption(pm.id)}
-                      className="mt-1 text-primary focus:ring-primary"
+                      className="sr-only"
                     />
-                    <div>
-                      <span className="font-title text-title-md text-on-surface block">
-                        {pm.label}
-                      </span>
-                      <span className="font-body text-body-sm text-on-surface-variant">
-                        {pm.desc}
-                      </span>
+                    <span
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-200 ${
+                        selected
+                          ? 'border-success bg-success/15'
+                          : 'border-outline-variant bg-pure-white'
+                      }`}
+                    >
+                      {selected && (
+                        <span className="animate-pop w-2.5 h-2.5 rounded-full bg-success" />
+                      )}
+                    </span>
+                    <div className="flex-1 flex items-center justify-center">
+                      {pm.logo ? (
+                        <img
+                          src={pm.logo}
+                          alt={pm.label}
+                          className="h-8 w-auto object-contain rounded-sm"
+                        />
+                      ) : (
+                        <span className="font-label text-label-md tracking-wider text-on-surface-variant uppercase">
+                          {pm.label}
+                        </span>
+                      )}
                     </div>
-                  </div>
-                  {pm.logo && (
-                    <img
-                      src={pm.logo}
-                      alt={pm.label}
-                      className="h-8 w-auto shrink-0 rounded-sm"
-                    />
-                  )}
-                </label>
-              ))}
+                  </label>
+                );
+              })}
             </div>
           </section>
         </div>
@@ -438,7 +447,7 @@ export function CheckoutPage() {
             <button
               type="submit"
               disabled={orderMutation.isPending}
-              className="w-full py-3.5 px-6 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-charcoal-black transition-colors"
+              className="btn-sweep w-full py-3.5 px-6 bg-primary text-on-primary border border-primary rounded-full font-label text-label-lg"
             >
               {orderMutation.isPending
                 ? 'Placing Order...'

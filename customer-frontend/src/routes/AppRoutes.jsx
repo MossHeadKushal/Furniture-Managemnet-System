@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { StorefrontLayout } from '../layouts/StorefrontLayout';
 
@@ -9,9 +9,6 @@ const ProductsPage = lazy(() =>
 );
 const ProductDetailsPage = lazy(() =>
   import('../pages/ProductDetailsPage').then((m) => ({ default: m.ProductDetailsPage }))
-);
-const CategoriesPage = lazy(() =>
-  import('../pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage }))
 );
 const AboutPage = lazy(() =>
   import('../pages/AboutPage').then((m) => ({ default: m.AboutPage }))
@@ -60,7 +57,7 @@ export function AppRoutes() {
     <StorefrontLayout>
       <Suspense
         fallback={
-          <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+          <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-on-surface-variant">
             Loading...
           </div>
         }
@@ -69,7 +66,7 @@ export function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:id" element={<ProductDetailsPage />} />
-          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories" element={<Navigate to="/products" replace />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/login" element={<LoginPage />} />

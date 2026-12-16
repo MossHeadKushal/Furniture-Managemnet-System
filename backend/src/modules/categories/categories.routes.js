@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken, authorizeRoles } from '../../middleware/auth.js';
+import { uploadMultipleImages } from '../../middleware/upload.js';
 import { validateBody } from '../../middleware/validate.js';
 import * as categoriesController from './categories.controller.js';
 import { createCategorySchema, updateCategorySchema } from './categories.schema.js';
@@ -29,6 +30,14 @@ router.delete(
   authenticateToken,
   authorizeRoles('admin', 'staff'),
   categoriesController.deleteCategory
+);
+
+router.post(
+  '/:id/image',
+  authenticateToken,
+  authorizeRoles('admin', 'staff'),
+  uploadMultipleImages('image', 1),
+  categoriesController.uploadCategoryImage
 );
 
 export default router;

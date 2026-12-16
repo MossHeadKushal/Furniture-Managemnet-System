@@ -6,11 +6,20 @@ import * as authService from './auth.service.js';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-const setAuthCookies = (res, refreshToken) => {
+const getCookieNames = (req) => {
+  const isAdminPortal = req.get('x-portal') === 'admin';
+  return {
+    refreshCookie: isAdminPortal ? 'admin_refresh_token' : 'refresh_token',
+    csrfCookie: isAdminPortal ? 'admin_csrf_token' : 'csrf_token',
+  };
+};
+
+const setAuthCookies = (req, res, refreshToken) => {
   const isProd = env.nodeEnv === 'production';
   const csrfToken = generateCsrfToken();
+  const { refreshCookie, csrfCookie } = getCookieNames(req);
 
-  res.cookie('refresh_token', refreshToken, {
+  res.cookie(refreshCookie, refreshToken, {
     httpOnly: true,
     secure: isProd,
     sameSite: 'lax',
@@ -18,7 +27,7 @@ const setAuthCookies = (res, refreshToken) => {
     maxAge: SEVEN_DAYS_MS,
   });
 
-  res.cookie('csrf_token', csrfToken, {
+  res.cookie(csrfCookie, csrfToken, {
     httpOnly: false,
     secure: isProd,
     sameSite: 'lax',
@@ -29,17 +38,18 @@ const setAuthCookies = (res, refreshToken) => {
   return csrfToken;
 };
 
-const clearAuthCookies = (res) => {
+const clearAuthCookies = (req, res) => {
   const isProd = env.nodeEnv === 'production';
+  const { refreshCookie, csrfCookie } = getCookieNames(req);
 
-  res.clearCookie('refresh_token', {
+  res.clearCookie(refreshCookie, {
     httpOnly: true,
     secure: isProd,
     sameSite: 'lax',
     path: '/api/v1/auth',
   });
 
-  res.clearCookie('csrf_token', {
+  res.clearCookie(csrfCookie, {
     httpOnly: false,
     secure: isProd,
     sameSite: 'lax',
@@ -57,7 +67,7 @@ export const register = asyncHandler(async (req, res) => {
     req.body,
     getRequestMeta(req)
   );
-  const csrfToken = setAuthCookies(res, refreshToken);
+  const csrfToken = setAuthCookies(req, res, refreshToken);
 
   return sendSuccess(res, {
     statusCode: 201,
@@ -71,7 +81,7 @@ export const login = asyncHandler(async (req, res) => {
     req.body,
     getRequestMeta(req)
   );
-  const csrfToken = setAuthCookies(res, refreshToken);
+  const csrfToken = setAuthCookies(req, res, refreshToken);
 
   return sendSuccess(res, {
     statusCode: 200,
@@ -81,12 +91,13 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const refresh = asyncHandler(async (req, res) => {
-  const rawRefreshToken = req.cookies?.refresh_token;
+  const { refreshCookie } = getCookieNames(req);
+  const rawRefreshToken = req.cookies?.[refreshCookie];
   const { user, accessToken, refreshToken } = await authService.rotateRefreshToken(
     rawRefreshToken,
     getRequestMeta(req)
   );
-  const csrfToken = setAuthCookies(res, refreshToken);
+  const csrfToken = setAuthCookies(req, res, refreshToken);
 
   return sendSuccess(res, {
     statusCode: 200,
@@ -96,9 +107,10 @@ export const refresh = asyncHandler(async (req, res) => {
 });
 
 export const logout = asyncHandler(async (req, res) => {
-  const rawRefreshToken = req.cookies?.refresh_token;
+  const { refreshCookie } = getCookieNames(req);
+  const rawRefreshToken = req.cookies?.[refreshCookie];
   await authService.logoutUser(rawRefreshToken);
-  clearAuthCookies(res);
+  clearAuthCookies(req, res);
 
   return sendSuccess(res, {
     statusCode: 200,

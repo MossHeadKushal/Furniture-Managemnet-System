@@ -107,7 +107,8 @@ export const authorizeRoles = (...allowedRoles) => {
 };
 
 export const verifyCsrf = (req, _res, next) => {
-  const csrfCookie = req.cookies?.csrf_token;
+  const isAdminPortal = req.headers['x-portal'] === 'admin';
+  const csrfCookie = isAdminPortal ? req.cookies?.admin_csrf_token : req.cookies?.csrf_token;
   const csrfHeader = req.headers['x-csrf-token'];
 
   if (!csrfCookie || !csrfHeader || csrfCookie !== csrfHeader) {

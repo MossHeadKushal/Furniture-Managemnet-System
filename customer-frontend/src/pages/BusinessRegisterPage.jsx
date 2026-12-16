@@ -40,8 +40,8 @@ export function BusinessRegisterPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="bg-surface-container-low border border-outline-variant rounded p-6 sm:p-8 flex flex-col gap-6">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="w-full max-w-3xl mx-auto bg-surface-container-low border border-outline-variant rounded p-6 sm:p-8 flex flex-col gap-6">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-outline-variant">
           <div>
             <p className="font-label text-label-sm text-primary uppercase tracking-wider">
