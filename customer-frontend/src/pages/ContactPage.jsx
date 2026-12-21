@@ -11,7 +11,7 @@ import {
   User,
 } from 'lucide-react';
 import { useState } from 'react';
-import heroImage from '../assets/hero.png';
+import { apiClient } from '../services/apiClient';
 
 export function ContactPage() {
   const [form, setForm] = useState({
@@ -22,57 +22,37 @@ export function ContactPage() {
     message: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError('');
+    setSubmitting(true);
+    try {
+      await apiClient.post('/inquiries', form);
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err.response?.data?.message || 'Unable to submit inquiry. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="bg-surface">
-      {/* Full-Width Hero Banner */}
-      <section className="relative overflow-hidden bg-[#2C1A11]">
-        <img
-          src={heroImage}
-          alt="Swastik Interior Showroom"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#24140C]/95 via-[#382115]/80 to-[#24140C]/35" />
-
-        <div className="relative w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-          <div
-            className="animate-fade-up flex items-center gap-3 mb-3"
-            style={{ animationDelay: '0ms' }}
-          >
-            <span className="font-label text-label-sm uppercase tracking-widest text-warm-beige">
-              Get in Touch
-            </span>
-            <span className="h-px w-16 bg-secondary/70" />
-          </div>
-          <h1
-            className="animate-fade-up font-headline text-display-md-mobile lg:text-display-md text-pure-white"
-            style={{ animationDelay: '100ms' }}
-          >
-            Contact <span className="text-secondary">Us</span>
-          </h1>
-          <p
-            className="animate-fade-up mt-3 font-body text-body-lg text-pure-white/90 max-w-xl"
-            style={{ animationDelay: '200ms' }}
-          >
-            Questions about dimensions, finishes, custom orders, or wholesale partnerships? Reach our
-            Kathmandu studio team directly.
-          </p>
-        </div>
-      </section>
-
       {/* Contact Details + Inquiry Form */}
-      <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+      <section
+        id="contact-details"
+        className="bg-gradient-to-r from-[#FDEBD6] via-[#FFF6EC] to-white min-h-[calc(100vh-5rem)] flex items-center"
+      >
+        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Contact Details Card */}
           <div
             className="lg:col-span-4 animate-fade-up flex"
@@ -99,9 +79,9 @@ export function ContactPage() {
                     <Phone className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="font-title text-title-md text-on-surface">Phone &amp; WhatsApp</p>
+                    <p className="font-title text-title-md text-on-surface">Phone Consultation</p>
                     <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
-                      +977 01-4780000 / +977 980-1000000
+                      +977 98765 43154
                     </p>
                   </div>
                 </div>
@@ -111,9 +91,11 @@ export function ContactPage() {
                     <Mail className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="font-title text-title-md text-on-surface">Email</p>
+                    <p className="font-title text-title-md text-on-surface">Email Support</p>
                     <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
-                      studio@swastikinterior.com.np
+                      hello@swastikinteriors.com
+                      <br />
+                      Response Time: Within 24 hours
                     </p>
                   </div>
                 </div>
@@ -123,11 +105,9 @@ export function ContactPage() {
                     <Clock className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="font-title text-title-md text-on-surface">Opening Hours</p>
+                    <p className="font-title text-title-md text-on-surface">Business Hours</p>
                     <p className="font-body text-body-sm text-on-surface-variant mt-0.5 leading-relaxed">
-                      Sunday – Friday: 10:00 AM – 7:00 PM
-                      <br />
-                      Saturday: 11:00 AM – 5:00 PM
+                      Mon-Sat 9:00 AM - 6:00 PM
                     </p>
                   </div>
                 </div>
@@ -160,29 +140,29 @@ export function ContactPage() {
                   <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
                     <p className="font-title text-title-md text-on-surface">
-                      Inquiry prepared for {form.name || 'you'}
+                      Inquiry submitted for {form.name || 'you'}
                     </p>
                     <p className="font-body text-body-md text-on-surface-variant mt-1">
-                      Automated email dispatch is not enabled in this environment. Please contact us
-                      directly at{' '}
-                      <a
-                        href={`mailto:studio@swastikinterior.com.np?subject=${encodeURIComponent(
-                          form.subject
-                        )}&body=${encodeURIComponent(
-                          `Name: ${form.name}\nPhone: ${form.phone}\nEmail: ${form.email}\n\n${form.message}`
-                        )}`}
-                        className="text-primary font-semibold underline"
-                      >
-                        studio@swastikinterior.com.np
-                      </a>{' '}
-                      to send your message via your mail app, or call +977 01-4780000.
+                      Thank you! Your inquiry has been saved and our design team will reach out to{' '}
+                      <span className="font-semibold text-on-surface">{form.email}</span> or{' '}
+                      <span className="font-semibold text-on-surface">{form.phone}</span> within 24
+                      hours.
                     </p>
                     <button
                       type="button"
-                      onClick={() => setSubmitted(false)}
+                      onClick={() => {
+                        setSubmitted(false);
+                        setForm({
+                          name: '',
+                          email: '',
+                          phone: '',
+                          subject: 'Product Inquiry',
+                          message: '',
+                        });
+                      }}
                       className="btn-sweep-secondary mt-4 px-4 py-1.5 rounded-full border border-primary font-label text-label-sm text-primary"
                     >
-                      Edit inquiry
+                      Send another inquiry
                     </button>
                   </div>
                 </div>
@@ -308,18 +288,26 @@ export function ContactPage() {
                     </div>
                   </div>
 
+                  {submitError && (
+                    <div className="p-3 rounded-lg bg-error-container text-on-error-container font-body text-body-sm">
+                      {submitError}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="btn-sweep inline-flex items-center gap-2.5 px-7 py-3 bg-primary text-on-primary border border-primary font-label text-label-md rounded-full"
+                    disabled={submitting}
+                    className="btn-sweep inline-flex items-center gap-2.5 px-7 py-3 bg-primary text-on-primary border border-primary font-label text-label-md rounded-full disabled:opacity-60"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Prepare Inquiry</span>
+                    <span>{submitting ? 'Sending...' : 'Send Inquiry'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
               )}
             </div>
           </div>
+        </div>
         </div>
       </section>
     </div>

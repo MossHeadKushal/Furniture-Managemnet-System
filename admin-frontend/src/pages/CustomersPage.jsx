@@ -17,18 +17,18 @@ export function CustomersPage() {
         </p>
       </div>
 
-      <div className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
+      <div className="overflow-hidden">
         {isLoading ? (
-          <div className="p-6 font-body text-body-md text-on-surface-variant">
+          <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-md text-on-surface-variant">
             Loading customers...
           </div>
         ) : customers.length === 0 ? (
-          <div className="p-6 font-body text-body-md text-on-surface-variant">
+          <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-md text-on-surface-variant">
             No customer accounts registered yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-separate border-spacing-y-3">
               <thead className="bg-surface border-b border-outline-variant">
                 <tr>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
@@ -48,9 +48,12 @@ export function CustomersPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant font-body text-body-md">
+              <tbody className="font-body text-body-md">
                 {customers.map((customer) => (
-                  <tr key={customer.id}>
+                  <tr
+                    key={customer.id}
+                    className="bg-surface-container-low hover:bg-surface-container transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                  >
                     <td className="px-4 py-3 font-title text-title-md text-on-surface">
                       {customer.fullName}
                     </td>

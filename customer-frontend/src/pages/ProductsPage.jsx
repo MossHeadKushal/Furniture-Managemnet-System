@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, LayoutList, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { WishlistButton } from '../components/WishlistButton';
@@ -28,6 +28,7 @@ export function ProductsPage() {
   const [productType, setProductType] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
+  const [gridMode, setGridMode] = useState('3');
 
   const [catOpen, setCatOpen] = useState(true);
   const [showAllCats, setShowAllCats] = useState(false);
@@ -131,7 +132,7 @@ export function ProductsPage() {
       {/* Filters + Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-2">
         <aside className="lg:col-span-3">
-          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-5">
+          <div className="bg-pure-white p-1 flex flex-col gap-5">
             {/* Categories Section */}
             <div className="flex flex-col gap-3">
               <button
@@ -296,69 +297,100 @@ export function ProductsPage() {
                 )}
               </button>
 
-              {priceOpen && (
-                <div className="flex flex-col gap-3">
-                  <input
-                    type="range"
-                    min={0}
-                    max={250000}
-                    step={5000}
-                    value={Number(draftMaxPrice || 250000)}
-                    onChange={(e) => setDraftMaxPrice(e.target.value)}
-                    className="w-full accent-primary cursor-pointer"
-                  />
-
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 flex items-center gap-1 px-3 py-2 rounded-full bg-surface border border-outline-variant">
-                      <span className="font-label text-label-sm text-on-surface-variant">NPR</span>
+              {priceOpen && (() => {
+                const minVal = Math.max(0, Math.min(Number(draftMinPrice || 0), 250000));
+                const maxVal = Math.max(minVal, Math.min(Number(draftMaxPrice || 250000), 250000));
+                const leftPct = (minVal / 250000) * 100;
+                const rightPct = 100 - (maxVal / 250000) * 100;
+                return (
+                  <div className="flex flex-col gap-3.5 pt-1">
+                    <div className="relative h-6 flex items-center">
+                      <div className="w-full h-1 bg-[#e5e0d8] rounded-full relative">
+                        <div
+                          className="absolute h-full bg-[#222222] rounded-full"
+                          style={{ left: `${leftPct}%`, right: `${rightPct}%` }}
+                        />
+                      </div>
                       <input
-                        type="number"
+                        type="range"
+                        aria-label="Minimum price"
                         min={0}
-                        value={draftMinPrice}
-                        onChange={(e) => setDraftMinPrice(e.target.value)}
-                        className="w-full bg-transparent text-right font-mono text-mono-sm text-on-surface focus:outline-none"
+                        max={250000}
+                        step={5000}
+                        value={minVal}
+                        onChange={(e) => {
+                          const next = Math.min(Number(e.target.value), maxVal);
+                          setDraftMinPrice(String(next));
+                        }}
+                        className="price-range-input absolute inset-0 w-full"
+                      />
+                      <input
+                        type="range"
+                        aria-label="Maximum price"
+                        min={0}
+                        max={250000}
+                        step={5000}
+                        value={maxVal}
+                        onChange={(e) => {
+                          const next = Math.max(Number(e.target.value), minVal);
+                          setDraftMaxPrice(String(next));
+                        }}
+                        className="price-range-input absolute inset-0 w-full"
                       />
                     </div>
-                    <span className="font-body text-body-sm text-on-surface-variant">to</span>
-                    <div className="flex-1 flex items-center gap-1 px-3 py-2 rounded-full bg-surface border border-outline-variant">
-                      <span className="font-label text-label-sm text-on-surface-variant">NPR</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={draftMaxPrice}
-                        onChange={(e) => setDraftMaxPrice(e.target.value)}
-                        className="w-full bg-transparent text-right font-mono text-mono-sm text-on-surface focus:outline-none"
-                      />
+
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 flex items-center gap-1 px-3.5 py-2.5 rounded-full bg-[#F4F4F4]">
+                        <span className="font-label text-label-sm text-on-surface-variant">NPR</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={draftMinPrice}
+                          onChange={(e) => setDraftMinPrice(e.target.value)}
+                          className="no-input-chrome w-full bg-transparent text-right font-mono text-mono-sm text-on-surface focus:outline-none"
+                        />
+                      </div>
+                      <span className="font-body text-body-sm text-on-surface-variant">to</span>
+                      <div className="flex-1 flex items-center gap-1 px-3.5 py-2.5 rounded-full bg-[#F4F4F4]">
+                        <span className="font-label text-label-sm text-on-surface-variant">NPR</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={draftMaxPrice}
+                          onChange={(e) => setDraftMaxPrice(e.target.value)}
+                          className="no-input-chrome w-full bg-transparent text-right font-mono text-mono-sm text-on-surface focus:outline-none"
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={applyPriceFilter}
-                    className="btn-sweep w-full py-2.5 px-4 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
-                  >
-                    Apply price
-                  </button>
-
-                  {(selectedCategories.length > 0 || minPrice || maxPrice || productType || material || search) && (
                     <button
                       type="button"
-                      onClick={resetFilters}
-                      className="font-label text-label-sm text-primary hover:underline text-center"
+                      onClick={applyPriceFilter}
+                      className="btn-sweep w-full py-2.5 px-4 bg-primary text-on-primary rounded-full font-label text-label-md"
                     >
-                      Reset all filters
+                      Apply price
                     </button>
-                  )}
-                </div>
-              )}
+
+                    {(selectedCategories.length > 0 || minPrice || maxPrice || productType || material || search) && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="font-label text-label-sm text-primary hover:underline text-center"
+                      >
+                        Reset all filters
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </aside>
 
         <div className="lg:col-span-9 flex flex-col gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 bg-surface-container-low border border-outline-variant rounded px-4 py-3">
-            <div className="relative w-full sm:max-w-sm">
-              <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-wrap items-center justify-between gap-4 bg-pure-white py-1">
+            <div className="relative w-full sm:max-w-lg">
+              <Search className="w-[18px] h-[18px] text-primary absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={search}
@@ -367,25 +399,90 @@ export function ProductsPage() {
                   setPage(1);
                 }}
                 placeholder="Search by piece, wood, or SKU..."
-                className="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-full text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                className="w-full pl-11 pr-5 py-3 bg-pure-white border border-[#7B3F00] rounded-full text-body-md text-on-surface focus:border-[#7B3F00] focus:ring-2 focus:ring-[#7B3F00]/20 focus:outline-none"
               />
             </div>
-            <label className="flex items-center gap-2">
-              <span className="font-label text-label-md text-on-surface-variant">Sort by:</span>
-              <select
-                value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-surface border border-outline-variant rounded px-3 py-1.5 font-body text-body-sm"
-              >
-                <option value="newest">Newest Arrivals</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-                <option value="name_asc">Name: A to Z</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Grid View Switcher (expands on hover) */}
+              <div className="group/grid inline-flex items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Grid layout switcher"
+                  className="inline-flex items-center gap-1 bg-pure-white rounded-full overflow-hidden max-w-0 opacity-0 pointer-events-none border border-transparent p-0 transition-all duration-300 ease-out group-hover/grid:max-w-[160px] group-hover/grid:opacity-100 group-hover/grid:pointer-events-auto group-hover/grid:border-outline-variant group-hover/grid:p-1 group-focus-within/grid:max-w-[160px] group-focus-within/grid:opacity-100 group-focus-within/grid:pointer-events-auto group-focus-within/grid:border-outline-variant group-focus-within/grid:p-1"
+                >
+                  {[
+                    { id: '2', label: '2 columns', size: 2 },
+                    { id: '3', label: '3 columns', size: 3 },
+                    { id: '4', label: '4 columns', size: 4 },
+                  ].map((opt) => {
+                    const active = gridMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setGridMode(opt.id)}
+                        aria-label={opt.label}
+                        title={opt.label}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                          active
+                            ? 'bg-charcoal-black text-pure-white'
+                            : 'text-on-surface hover:bg-surface-container'
+                        }`}
+                      >
+                        <span
+                          className="grid gap-[2px]"
+                          style={{ gridTemplateColumns: `repeat(${opt.size}, minmax(0, 1fr))` }}
+                        >
+                          {Array.from({ length: opt.size * opt.size }).map((_, i) => (
+                            <span
+                              key={i}
+                              className={`rounded-[1px] bg-current ${
+                                opt.size === 2
+                                  ? 'w-1.5 h-1.5'
+                                  : opt.size === 3
+                                    ? 'w-1 h-1'
+                                    : 'w-[3px] h-[3px]'
+                              }`}
+                            />
+                          ))}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setGridMode((m) => (m === 'list' ? '3' : 'list'))}
+                  aria-label="List view"
+                  title="List view (hover for grid options)"
+                  className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                    gridMode === 'list'
+                      ? 'bg-charcoal-black text-pure-white border-charcoal-black'
+                      : 'bg-pure-white text-on-surface border-outline-variant hover:border-primary'
+                  }`}
+                >
+                  <LayoutList className="w-4 h-4" />
+                </button>
+              </div>
+
+              <label className="flex items-center gap-2">
+                <span className="font-label text-label-md text-on-surface-variant">Sort by:</span>
+                <select
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    setPage(1);
+                  }}
+                  className="bg-pure-white border border-outline-variant rounded-full px-3.5 py-1.5 font-body text-body-sm"
+                >
+                  <option value="newest">Newest Arrivals</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  <option value="name_asc">Name: A to Z</option>
+                </select>
+              </label>
+            </div>
           </div>
 
           {isLoading ? (
@@ -401,18 +498,36 @@ export function ProductsPage() {
               No furniture pieces match your filters.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div
+              className={
+                gridMode === 'list'
+                  ? 'flex flex-col gap-4'
+                  : gridMode === '2'
+                    ? 'grid grid-cols-1 sm:grid-cols-2 gap-6'
+                    : gridMode === '4'
+                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5'
+                      : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6'
+              }
+            >
               {products.map((prod) => (
                 <article
                   key={prod.id}
-                  className="group bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden flex flex-col justify-between hover:border-primary hover:shadow-md hover:-translate-y-1 transition-all duration-300"
+                  className={`group bg-surface-container-low border border-outline-variant rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] overflow-hidden flex hover:border-primary hover:shadow-md transition-all duration-300 ${
+                    gridMode === 'list'
+                      ? 'flex-col sm:flex-row sm:items-center justify-between'
+                      : 'flex-col justify-between hover:-translate-y-1'
+                  }`}
                 >
-                  <div>
-                    <div className="relative">
+                  <div className={gridMode === 'list' ? 'flex flex-col sm:flex-row sm:items-center flex-1 min-w-0' : ''}>
+                    <div className={`relative ${gridMode === 'list' ? 'sm:w-56 shrink-0' : ''}`}>
                       <WishlistButton productId={prod.id} />
                       <Link
                         to={`/products/${prod.slug}`}
-                        className="block aspect-[4/3] bg-surface-container border-b border-outline-variant overflow-hidden"
+                        className={`block aspect-[4/3] bg-surface-container overflow-hidden ${
+                          gridMode === 'list'
+                            ? 'border-b sm:border-b-0 sm:border-r border-outline-variant h-full'
+                            : 'border-b border-outline-variant'
+                        }`}
                       >
                         {prod.primaryImage ? (
                           <img
@@ -428,7 +543,7 @@ export function ProductsPage() {
                       </Link>
                     </div>
                     <div className="p-4 flex flex-col gap-1.5">
-                      <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
+                      <span className="font-label text-[15px] font-bold tracking-wider text-[#7B3F00] uppercase">
                         {prod.categoryName}
                       </span>
                       <Link
@@ -442,16 +557,16 @@ export function ProductsPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="p-3.5 pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                  <div
+                    className={`p-3.5 flex items-center justify-between gap-2 ${
+                      gridMode === 'list'
+                        ? 'border-t sm:border-t-0 sm:border-l border-outline-variant sm:flex-col sm:items-end sm:justify-center sm:px-5 sm:gap-3 shrink-0'
+                        : 'pt-3 border-t border-outline-variant flex-wrap'
+                    }`}
+                  >
                     <span className="font-title text-[16px] font-bold text-on-surface tabular-nums whitespace-nowrap">
                       {prod.minPrice !== null ? formatNPR(prod.minPrice) : 'Price on request'}
                     </span>
-                    <Link
-                      to={`/products/${prod.slug}`}
-                      className="btn-sweep px-3 py-1.5 bg-primary text-on-primary border border-primary rounded-full font-label text-[14px] font-semibold whitespace-nowrap shrink-0"
-                    >
-                      View Details
-                    </Link>
                   </div>
                 </article>
               ))}

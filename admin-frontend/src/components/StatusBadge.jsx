@@ -9,7 +9,7 @@ export function StatusBadge({ variant = 'neutral', children }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-body text-[11px] font-medium ${variants[variant] || variants.neutral}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border font-label text-[13px] font-semibold ${variants[variant] || variants.neutral}`}
     >
       {children}
     </span>

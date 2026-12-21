@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { StorefrontLayout } from '../layouts/StorefrontLayout';
 
@@ -22,6 +22,9 @@ const RegisterPage = lazy(() =>
 );
 const ForgotPasswordPage = lazy(() =>
   import('../pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('../pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
 );
 const CartPage = lazy(() => import('../pages/CartPage').then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() =>
@@ -72,6 +75,7 @@ export function AppRoutes() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/cart"
             element={
@@ -150,6 +154,26 @@ export function AppRoutes() {
               <ProtectedRoute>
                 <BusinessStatusPage />
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center flex flex-col items-center gap-4">
+                <p className="font-label text-label-sm uppercase tracking-[0.14em] text-primary font-semibold">
+                  404
+                </p>
+                <h1 className="font-headline text-headline-lg text-on-surface">Page Not Found</h1>
+                <p className="font-body text-body-md text-on-surface-variant max-w-md">
+                  The page you are looking for does not exist or may have been moved.
+                </p>
+                <Link
+                  to="/"
+                  className="btn-sweep mt-2 px-6 py-3 bg-primary text-on-primary rounded-full font-label text-label-md"
+                >
+                  Back to Home
+                </Link>
+              </div>
             }
           />
         </Routes>

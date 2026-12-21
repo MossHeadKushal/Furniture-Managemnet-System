@@ -283,8 +283,8 @@ export function ProductDetailAdminPage() {
           </div>
         </form>
 
-        <div className="overflow-x-auto border border-outline-variant rounded">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-separate border-spacing-y-2.5">
             <thead className="bg-surface border-b border-outline-variant">
               <tr>
                 <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">SKU</th>
@@ -302,9 +302,12 @@ export function ProductDetailAdminPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+            <tbody className="font-body text-body-sm">
               {product.variants.map((v) => (
-                <tr key={v.id}>
+                <tr
+                  key={v.id}
+                  className="bg-surface [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                >
                   <td className="px-4 py-2.5 font-mono text-mono-sm text-primary">{v.sku}</td>
                   <td className="px-4 py-2.5 font-title text-title-md text-on-surface">
                     {v.variantName}

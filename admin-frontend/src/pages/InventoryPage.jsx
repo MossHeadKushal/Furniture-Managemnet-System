@@ -145,7 +145,7 @@ export function InventoryPage() {
       )}
 
       {/* Summary & Filters */}
-      <div className="bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -186,18 +186,18 @@ export function InventoryPage() {
       </div>
 
       {/* Product Stock Table */}
-      <div className="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
+      <div className="overflow-hidden">
         {isLoading ? (
-          <div className="p-6 font-body text-body-md text-on-surface-variant">
+          <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-md text-on-surface-variant">
             Loading product stock...
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="p-8 text-center font-body text-body-md text-on-surface-variant">
+          <div className="bg-surface-container-low rounded-xl p-8 text-center font-body text-body-md text-on-surface-variant">
             No products match your filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-separate border-spacing-y-3">
               <thead className="bg-surface border-b border-outline-variant">
                 <tr>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
@@ -217,7 +217,7 @@ export function InventoryPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant font-body text-body-md">
+              <tbody className="font-body text-body-md">
                 {filteredItems.map((item) => {
                   const status = getStockStatus(item.availableQty);
                   const editVal = getEditingValue(item);
@@ -225,17 +225,20 @@ export function InventoryPage() {
                   const imgUrl = formatImageUrl(item.primaryImage);
 
                   return (
-                    <tr key={item.variantId} className="hover:bg-surface/60 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
+                    <tr
+                      key={item.variantId}
+                      className="bg-surface-container-low hover:bg-surface-container transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-4">
                           {imgUrl ? (
                             <img
                               src={imgUrl}
                               alt={item.productName}
-                              className="w-11 h-11 rounded object-cover border border-outline-variant shrink-0"
+                              className="w-20 h-16 rounded-xl object-cover border border-outline-variant shrink-0"
                             />
                           ) : (
-                            <div className="w-11 h-11 rounded bg-surface border border-outline-variant flex items-center justify-center text-[11px] text-outline shrink-0">
+                            <div className="w-20 h-16 rounded-xl bg-surface border border-outline-variant flex items-center justify-center text-[12px] text-outline shrink-0">
                               No Img
                             </div>
                           )}

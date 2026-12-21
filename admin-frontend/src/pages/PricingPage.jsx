@@ -246,9 +246,9 @@ export function PricingPage() {
               </button>
             </form>
 
-            <div className="divide-y divide-outline-variant border border-outline-variant rounded">
+            <div className="flex flex-col gap-3">
               {pricing.wholesaleTiers.map((tier) => (
-                <div key={tier.id} className="px-4 py-3 flex items-center justify-between gap-4">
+                <div key={tier.id} className="px-4 py-3 bg-surface rounded-lg flex items-center justify-between gap-4">
                   <span className="font-body text-body-md">
                     Qty {tier.minQty}
                     {tier.maxQty ? ` – ${tier.maxQty}` : '+'} →{' '}
@@ -364,9 +364,9 @@ export function PricingPage() {
               </button>
             </form>
 
-            <div className="divide-y divide-outline-variant border border-outline-variant rounded">
+            <div className="flex flex-col gap-3">
               {pricing.businessSpecificRules.map((rule) => (
-                <div key={rule.id} className="px-4 py-3 flex items-center justify-between gap-4">
+                <div key={rule.id} className="px-4 py-3 bg-surface rounded-lg flex items-center justify-between gap-4">
                   <div>
                     <p className="font-title text-title-md text-on-surface">{rule.businessName}</p>
                     <p className="font-body text-body-sm text-on-surface-variant">

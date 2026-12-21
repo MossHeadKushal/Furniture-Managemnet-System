@@ -23,7 +23,8 @@ export function AdminAuthProvider({ children }) {
       }
       try {
         const user = await refreshAdminSession();
-        if (mounted && isAllowedAdminRole(user.role)) {
+        if (!mounted) return;
+        if (isAllowedAdminRole(user.role)) {
           setAdminUser(user);
         } else {
           await logoutAdmin();

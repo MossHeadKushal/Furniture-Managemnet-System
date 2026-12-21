@@ -57,7 +57,6 @@ export function OrderDetailsPage() {
     );
   }
 
-  const currentStepIdx = TRACKING_STEPS.indexOf(order.orderStatus);
   const warrantiesByItem = new Map(
     (order.warranties || []).map((w) => [w.order_item_id, w])
   );

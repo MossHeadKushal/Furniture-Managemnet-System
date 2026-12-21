@@ -12,6 +12,8 @@ import {
   MapPin,
   Menu,
   Package,
+  Pencil,
+  Plus,
   Search,
   Settings,
   ShieldCheck,
@@ -30,12 +32,14 @@ import { useAuth } from '../context/AuthContext';
 import { fetchUserProfile, updateUserProfile } from '../services/authService';
 import { formatImageUrl } from '../services/catalogService';
 import {
+  createAddress,
   deleteAddress,
   fetchAddresses,
   fetchMyOrders,
   fetchOrderDetails,
   fetchWishlist,
   removeFromWishlist,
+  updateAddress,
 } from '../services/shopService';
 import { formatNPR } from '../utils/formatCurrency';
 
@@ -314,6 +318,21 @@ export function ProfilePage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  const emptyAddressForm = {
+    label: 'Home',
+    recipientName: '',
+    phone: '',
+    province: 'Bagmati',
+    city: '',
+    streetAddress: '',
+    postalCode: '',
+    isDefault: false,
+  };
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState(null);
+  const [addressForm, setAddressForm] = useState(emptyAddressForm);
+  const [addressFeedback, setAddressFeedback] = useState('');
+
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     if (VALID_TABS.includes(tabParam)) {
@@ -351,10 +370,23 @@ export function ProfilePage() {
     },
   });
 
+  const saveAddressMutation = useMutation({
+    mutationFn: (payload) =>
+      editingAddressId ? updateAddress(editingAddressId, payload) : createAddress(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['addresses'] });
+      setAddressFeedback(editingAddressId ? 'Address updated.' : 'Address added.');
+      setEditingAddressId(null);
+      setAddressForm(emptyAddressForm);
+      setAddressFormOpen(false);
+    },
+  });
+
   const deleteAddressMutation = useMutation({
     mutationFn: deleteAddress,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['addresses'] });
+      setAddressFeedback('Address removed.');
     },
   });
 
@@ -1118,13 +1150,144 @@ export function ProfilePage() {
                     Manage your home, office, or project site delivery addresses.
                   </p>
                 </div>
-                <Link
-                  to="/addresses"
-                  className="btn-sweep px-4 py-2 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (addressFormOpen && !editingAddressId) {
+                      setAddressFormOpen(false);
+                    } else {
+                      setEditingAddressId(null);
+                      setAddressForm({
+                        ...emptyAddressForm,
+                        recipientName: profile.fullName || '',
+                        phone: profile.phone || '',
+                      });
+                      setAddressFormOpen(true);
+                    }
+                  }}
+                  className="btn-sweep inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
                 >
-                  + Add / Manage Addresses
-                </Link>
+                  <Plus className="w-4 h-4" />
+                  <span>{addressFormOpen && !editingAddressId ? 'Close Form' : 'Add Address'}</span>
+                </button>
               </div>
+
+              {addressFeedback && (
+                <div className="p-3 rounded-lg bg-success-container text-on-success-container font-body text-body-sm">
+                  {addressFeedback}
+                </div>
+              )}
+
+              {addressFormOpen && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setAddressFeedback('');
+                    saveAddressMutation.mutate(addressForm);
+                  }}
+                  className="p-5 bg-surface rounded-xl flex flex-col gap-3.5"
+                >
+                  <h3 className="font-headline text-title-lg text-on-surface">
+                    {editingAddressId ? 'Edit Delivery Address' : 'Add New Delivery Address'}
+                  </h3>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Label (e.g., Home, Office) *"
+                      value={addressForm.label}
+                      onChange={(e) => setAddressForm((f) => ({ ...f, label: e.target.value }))}
+                      className="px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Recipient Full Name *"
+                      value={addressForm.recipientName}
+                      onChange={(e) =>
+                        setAddressForm((f) => ({ ...f, recipientName: e.target.value }))
+                      }
+                      className="px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                    <input
+                      type="tel"
+                      required
+                      placeholder="Phone Number *"
+                      value={addressForm.phone}
+                      onChange={(e) => setAddressForm((f) => ({ ...f, phone: e.target.value }))}
+                      className="px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Province"
+                      value={addressForm.province}
+                      onChange={(e) => setAddressForm((f) => ({ ...f, province: e.target.value }))}
+                      className="px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="City *"
+                      value={addressForm.city}
+                      onChange={(e) => setAddressForm((f) => ({ ...f, city: e.target.value }))}
+                      className="px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Postal Code (Optional)"
+                      value={addressForm.postalCode}
+                      onChange={(e) =>
+                        setAddressForm((f) => ({ ...f, postalCode: e.target.value }))
+                      }
+                      className="px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Street Address / Landmark *"
+                      value={addressForm.streetAddress}
+                      onChange={(e) =>
+                        setAddressForm((f) => ({ ...f, streetAddress: e.target.value }))
+                      }
+                      className="sm:col-span-2 px-3.5 py-2.5 bg-surface-container-low rounded-lg text-body-sm text-on-surface"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 font-body text-body-sm text-on-surface w-fit">
+                    <input
+                      type="checkbox"
+                      checked={addressForm.isDefault}
+                      onChange={(e) =>
+                        setAddressForm((f) => ({ ...f, isDefault: e.target.checked }))
+                      }
+                      className="text-primary"
+                    />
+                    <span>Set as default delivery address</span>
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button type="submit" disabled={saveAddressMutation.isPending}>
+                      {saveAddressMutation.isPending
+                        ? 'Saving...'
+                        : editingAddressId
+                          ? 'Update Address'
+                          : 'Save Address'}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingAddressId(null);
+                        setAddressForm(emptyAddressForm);
+                        setAddressFormOpen(false);
+                      }}
+                      className="px-4 py-2 bg-surface-container-low text-on-surface rounded-full font-label text-label-md hover:bg-surface-container"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {loadingAddresses ? (
                 <p className="font-body text-body-md text-on-surface-variant">
@@ -1160,7 +1323,28 @@ export function ProfilePage() {
                           </p>
                         )}
                       </div>
-                      <div className="flex justify-end pt-2 border-t border-outline-variant">
+                      <div className="flex items-center justify-end gap-4 pt-2 border-t border-outline-variant">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAddressId(addr.id);
+                            setAddressForm({
+                              label: addr.label || 'Home',
+                              recipientName: addr.recipientName || '',
+                              phone: addr.phone || '',
+                              province: addr.province || 'Bagmati',
+                              city: addr.city || '',
+                              streetAddress: addr.streetAddress || '',
+                              postalCode: addr.postalCode || '',
+                              isDefault: Boolean(addr.isDefault),
+                            });
+                            setAddressFormOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary hover:underline"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => deleteAddressMutation.mutate(addr.id)}

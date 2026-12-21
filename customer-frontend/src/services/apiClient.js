@@ -2,6 +2,8 @@ import axios from 'axios';
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
 
+const CSRF_STORAGE_KEY = 'csrf_token';
+
 let inMemoryAccessToken = null;
 let inMemoryCsrfToken = null;
 
@@ -13,11 +15,26 @@ export const getAccessToken = () => inMemoryAccessToken;
 
 export const setCsrfToken = (token) => {
   inMemoryCsrfToken = token || null;
+  try {
+    if (token) {
+      window.localStorage.setItem(CSRF_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(CSRF_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
 };
 
 export const getCsrfTokenFromCookie = () => {
   const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : inMemoryCsrfToken;
+  if (match) return decodeURIComponent(match[1]);
+  if (inMemoryCsrfToken) return inMemoryCsrfToken;
+  try {
+    return window.localStorage.getItem(CSRF_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 };
 
 export const apiClient = axios.create({

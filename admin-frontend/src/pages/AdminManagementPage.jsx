@@ -164,9 +164,12 @@ export function AdminManagementPage() {
             </button>
           </form>
 
-          <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+          <div className="flex flex-col gap-4">
             {staff.map((s) => (
-              <div key={s.id} className="p-4 flex items-center justify-between gap-4">
+              <div
+                key={s.id}
+                className="bg-surface-container-low rounded-xl p-5 flex items-center justify-between gap-4"
+              >
                 <div>
                   <p className="font-title text-title-md">
                     {s.fullName} ({s.role})
@@ -204,9 +207,12 @@ export function AdminManagementPage() {
       )}
 
       {tab === 'audit' && (
-        <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+        <div className="flex flex-col gap-4">
           {(auditData?.logs || []).map((log) => (
-            <div key={log.id} className="p-4 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+            <div
+              key={log.id}
+              className="bg-surface-container-low rounded-xl p-5 flex flex-wrap items-center justify-between gap-2 text-body-sm"
+            >
               <div>
                 <p className="font-mono text-primary">
                   {log.action} ({log.entity_type} #{log.entity_id || '—'})

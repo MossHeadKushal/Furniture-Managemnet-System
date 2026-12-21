@@ -228,7 +228,7 @@ export function CategoriesPage() {
                 <img
                   src={previewSrc}
                   alt="Category preview"
-                  className="w-full h-40 object-cover"
+                  className="w-full h-52 object-cover"
                 />
                 <button
                   type="button"
@@ -240,7 +240,7 @@ export function CategoriesPage() {
                 </button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-lg border-2 border-dashed border-outline-variant bg-surface hover:border-primary cursor-pointer transition-colors">
+              <label className="flex flex-col items-center justify-center gap-2.5 py-10 px-4 rounded-xl border-2 border-dashed border-outline-variant bg-surface hover:border-primary cursor-pointer transition-colors">
                 <ImagePlus className="w-6 h-6 text-primary" />
                 <div className="text-center">
                   <span className="font-label text-label-md text-primary block">
@@ -379,7 +379,7 @@ export function CategoriesPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-separate border-spacing-y-2.5">
                 <thead className="bg-surface border-b border-outline-variant">
                   <tr>
                     <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
@@ -399,27 +399,29 @@ export function CategoriesPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant font-body text-body-md">
+                <tbody className="font-body text-body-md">
                   {filteredCategories.map((cat) => {
                     const imgUrl = formatImageUrl(cat.imageUrl);
                     return (
                       <tr
                         key={cat.id}
-                        className={`hover:bg-surface/70 transition-colors ${
-                          editingId === cat.id ? 'bg-primary-container/25' : ''
+                        className={`transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl ${
+                          editingId === cat.id
+                            ? 'bg-primary-container/25'
+                            : 'bg-surface hover:bg-surface-container/60'
                         }`}
                       >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-4">
                             {imgUrl ? (
                               <img
                                 src={imgUrl}
                                 alt={cat.name}
-                                className="w-11 h-11 rounded-md object-cover border border-outline-variant shrink-0"
+                                className="w-20 h-16 rounded-xl object-cover border border-outline-variant shrink-0"
                               />
                             ) : (
-                              <div className="w-11 h-11 rounded-md bg-surface border border-outline-variant flex items-center justify-center text-outline shrink-0">
-                                <FolderTree className="w-4 h-4" />
+                              <div className="w-20 h-16 rounded-xl bg-surface border border-outline-variant flex items-center justify-center text-outline shrink-0">
+                                <FolderTree className="w-5 h-5" />
                               </div>
                             )}
                             <div>

@@ -6,6 +6,21 @@ import { useAuth } from '../context/AuthContext';
 import { fetchAddresses, fetchCart, placeOrder } from '../services/shopService';
 import { formatNPR } from '../utils/formatCurrency';
 
+function generateIdempotencyKey() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
 export function CheckoutPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -24,7 +39,7 @@ export function CheckoutPage() {
   const [deliveryMethod, setDeliveryMethod] = useState('white_glove');
   const [paymentOption, setPaymentOption] = useState('cod');
   const [deliveryNotes, setDeliveryNotes] = useState('');
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey] = useState(generateIdempotencyKey);
   const [error, setError] = useState('');
 
   const { data: cart, isLoading: loadingCart } = useQuery({
@@ -141,10 +156,13 @@ export function CheckoutPage() {
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 flex flex-col gap-6">
           {/* Delivery Address */}
-          <section className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <section className="bg-[#FAFAFA] border border-outline-variant rounded p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
               <h2 className="font-headline text-headline-sm text-on-surface">Delivery Address</h2>
-              <Link to="/addresses" className="font-label text-label-sm text-primary hover:underline">
+              <Link
+                to="/profile?tab=addresses"
+                className="font-label text-label-sm text-primary hover:underline"
+              >
                 Manage Addresses
               </Link>
             </div>
@@ -243,7 +261,7 @@ export function CheckoutPage() {
           </section>
 
           {/* Delivery Method */}
-          <section className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-4">
+          <section className="bg-[#FAFAFA] border border-outline-variant rounded p-6 flex flex-col gap-4">
             <h2 className="font-headline text-headline-sm text-on-surface pb-3 border-b border-outline-variant">
               Delivery Information
             </h2>
@@ -307,7 +325,7 @@ export function CheckoutPage() {
           </section>
 
           {/* Payment Method */}
-          <section className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-5">
+          <section className="bg-[#FAFAFA] border border-outline-variant rounded p-6 flex flex-col gap-5">
             <div className="flex items-center gap-3">
               <h2 className="font-title text-title-md tracking-wide uppercase text-on-surface-variant">
                 PAYMENT <span className="text-on-surface font-bold">METHOD</span>
@@ -394,7 +412,7 @@ export function CheckoutPage() {
 
         {/* Order Summary */}
         <aside className="lg:col-span-5">
-          <div className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-4 sticky top-24">
+          <div className="bg-[#FAFAFA] border border-outline-variant rounded p-6 flex flex-col gap-4 sticky top-24">
             <h2 className="font-headline text-headline-sm text-on-surface pb-3 border-b border-outline-variant">
               Order Summary ({cart.itemCount} item(s))
             </h2>

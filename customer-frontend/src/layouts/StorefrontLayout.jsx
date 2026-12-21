@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  Building2,
   Heart,
   Menu,
   Package,
@@ -10,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import logoImage from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
 import { fetchCart, fetchWishlist } from '../services/shopService';
@@ -20,9 +19,11 @@ const POPULAR_SEARCHES = ['Sofa', 'Bed', 'Dining Table', 'Chair', 'Walnut', 'Oak
 export function StorefrontLayout({ children }) {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [scrolled, setScrolled] = useState(false);
   const searchInputRef = useRef(null);
 
   const { data: cart } = useQuery({
@@ -59,12 +60,29 @@ export function StorefrontLayout({ children }) {
     }
   }, [searchOpen]);
 
-  const b2bTarget =
-    user?.businessStatus === 'approved'
-      ? '/b2b'
-      : user?.businessStatus
-        ? '/business/status'
-        : '/business/register';
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setSearchOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!searchOpen && !mobileOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [searchOpen, mobileOpen]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -89,9 +107,19 @@ export function StorefrontLayout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       {/* Primary Header */}
-      <header className="bg-surface-container-low border-b border-outline-variant sticky top-0 z-40">
+      <header
+        className={`sticky top-0 z-40 transition-all duration-300 ${
+          scrolled
+            ? 'bg-white/95 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.06)]'
+            : 'bg-gradient-to-r from-[#FDEBD6] via-[#FFF6EC] to-white'
+        }`}
+      >
         <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] h-20 gap-4">
+          <div
+            className={`flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-4 transition-[height] duration-300 ${
+              scrolled ? 'h-16' : 'h-20'
+            }`}
+          >
             <div className="flex items-center gap-3 justify-start">
               <button
                 type="button"
@@ -107,13 +135,6 @@ export function StorefrontLayout({ children }) {
                   alt="Swastik Interior"
                   className="h-11 lg:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 />
-              </Link>
-              <Link
-                to={b2bTarget}
-                className="btn-sweep-secondary hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary-container/45 font-label text-[14px] font-semibold text-primary hover:border-primary whitespace-nowrap shrink-0"
-              >
-                <Building2 className="w-3.5 h-3.5 shrink-0" />
-                <span>B2B / Wholesale</span>
               </Link>
             </div>
 
@@ -213,7 +234,7 @@ export function StorefrontLayout({ children }) {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search products"
-                  className="flex-1 bg-transparent py-1.5 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                  className="no-input-chrome flex-1 bg-transparent py-1.5 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -257,13 +278,6 @@ export function StorefrontLayout({ children }) {
             <Link to="/contact" onClick={() => setMobileOpen(false)} className="font-label text-label-md py-1">
               Contact Us
             </Link>
-            <Link
-              to={b2bTarget}
-              onClick={() => setMobileOpen(false)}
-              className="font-label text-label-md text-primary py-1"
-            >
-              B2B / Wholesale
-            </Link>
             <Link to="/cart" onClick={() => setMobileOpen(false)} className="font-label text-label-md py-1">
               Cart ({cartCount})
             </Link>
@@ -287,9 +301,10 @@ export function StorefrontLayout({ children }) {
       <footer className="bg-charcoal-black text-on-charcoal-black py-12 border-t border-outline-variant">
         <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-on-surface-variant">
           <div className="flex flex-col gap-2">
-            <span className="font-headline text-headline-sm text-pure-white">SWASTIK INTERIOR</span>
+            <span className="font-headline text-headline-sm text-pure-white">SWASTIK INTERIORS</span>
             <p className="font-body text-body-sm text-warm-beige">
-              Handcrafted solid timber furniture for Nepalese homes, hospitality, and workspaces.
+              Creating beautiful, functional spaces that reflect your unique style and enhance your
+              daily living experience with premium interior design solutions.
             </p>
           </div>
           <div className="flex flex-col gap-2">
@@ -302,30 +317,27 @@ export function StorefrontLayout({ children }) {
             </Link>
           </div>
           <div className="flex flex-col gap-2">
-            <h3 className="font-label text-label-md text-pure-white uppercase">Account</h3>
-            <Link to="/profile" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
-              Profile
+            <h3 className="font-label text-label-md text-pure-white uppercase">About Us</h3>
+            <Link to="/about" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
+              Our Story
             </Link>
-            <Link to="/orders" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
-              Order History
-            </Link>
-            <Link to="/addresses" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
-              Saved Addresses
+            <Link to="/about" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
+              Craftsmanship &amp; Warranty
             </Link>
           </div>
           <div className="flex flex-col gap-2">
-            <h3 className="font-label text-label-md text-pure-white uppercase">Business</h3>
-            <Link to="/business/register" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
-              B2B Registration
+            <h3 className="font-label text-label-md text-pure-white uppercase">Contact Us</h3>
+            <Link to="/contact" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
+              Get in Touch
             </Link>
-            <Link to="/business/status" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
-              Approval Status
+            <Link to="/contact" className="font-body text-body-sm text-warm-beige hover:text-pure-white">
+              Showrooms &amp; Inquiries
             </Link>
           </div>
         </div>
         <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-body text-body-sm text-warm-beige">
-            © 2026 Swastik Interior. All rights reserved.
+            © Copyright by Swastik Interiors. All rights reserved.
           </p>
           <p className="font-mono text-mono-sm text-warm-beige inline-flex items-center gap-1.5">
             <Package className="w-3.5 h-3.5" />

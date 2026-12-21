@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Check, FileText, Package, ShoppingBag, X } from 'lucide-react';
+import { Building2, Check, FileText, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '../components/StatusBadge';
@@ -116,13 +116,13 @@ export function B2BDashboardPage() {
           <div className="flex items-center gap-3 pt-2">
             <Link
               to="/business/status"
-              className="px-5 py-2.5 bg-primary text-on-primary rounded font-label text-label-md"
+              className="btn-sweep px-5 py-2.5 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
             >
               Check Approval Status
             </Link>
             <Link
               to="/business/register"
-              className="px-5 py-2.5 border border-primary text-primary rounded font-label text-label-md"
+              className="btn-sweep-secondary px-5 py-2.5 border border-primary text-primary rounded-full font-label text-label-md"
             >
               Register Business
             </Link>
@@ -185,7 +185,7 @@ export function B2BDashboardPage() {
           <StatusBadge variant="success">APPROVED BUSINESS</StatusBadge>
           <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+            className="btn-sweep inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Bulk Cart &amp; Checkout</span>
@@ -205,7 +205,7 @@ export function B2BDashboardPage() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded font-label text-label-md transition-colors ${
+            className={`px-5 py-2 rounded-full font-label text-label-md transition-colors ${
               activeTab === tab.id
                 ? 'bg-primary text-on-primary'
                 : 'bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary'
@@ -563,7 +563,7 @@ export function B2BDashboardPage() {
             <button
               type="submit"
               disabled={quoteMutation.isPending}
-              className="py-2.5 px-4 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+              className="btn-sweep py-2.5 px-5 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
             >
               {quoteMutation.isPending ? 'Submitting...' : 'Submit Quotation Request'}
             </button>
