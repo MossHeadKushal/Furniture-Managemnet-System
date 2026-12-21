@@ -181,7 +181,7 @@ export function ProductDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Image Gallery */}
         <div className="lg:col-span-7 flex flex-col gap-4">
-          <div className="aspect-[4/3] bg-surface-container-low border border-outline-variant rounded overflow-hidden flex items-center justify-center">
+          <div className="aspect-[4/3] bg-surface-container-low rounded-xl overflow-hidden flex items-center justify-center">
             {selectedImageUrl ? (
               <img
                 key={selectedImageUrl}
@@ -206,8 +206,8 @@ export function ProductDetailsPage() {
                     key={img.id}
                     type="button"
                     onClick={() => setSelectedImageUrl(fullUrl)}
-                    className={`aspect-[4/3] rounded overflow-hidden bg-surface-container-low border-2 ${
-                      isSelected ? 'border-primary' : 'border-outline-variant hover:border-primary'
+                    className={`aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-low transition-all ${
+                      isSelected ? 'ring-2 ring-primary' : 'opacity-80 hover:opacity-100'
                     }`}
                   >
                     <img
@@ -224,7 +224,7 @@ export function ProductDetailsPage() {
 
         {/* Product Info, Availability, Pricing & Cart Actions */}
         <div className="lg:col-span-5 flex flex-col gap-6">
-          <div className="flex flex-col gap-2 pb-5 border-b border-outline-variant">
+          <div className="flex flex-col gap-2 pb-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-mono-sm text-on-surface-variant">
                 {selectedVariant ? `SKU: ${selectedVariant.sku}` : product.categoryName}
@@ -264,11 +264,11 @@ export function ProductDetailsPage() {
           {/* Quantity & Add to Cart */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex items-center border border-outline-variant rounded bg-surface-container-low">
+              <div className="flex items-center rounded-full bg-[#FAFAFA]">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="w-10 h-11 flex items-center justify-center hover:bg-surface"
+                  className="w-10 h-11 flex items-center justify-center rounded-full hover:bg-surface-container"
                 >
                   -
                 </button>
@@ -278,7 +278,7 @@ export function ProductDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => q + 1)}
-                  className="w-10 h-11 flex items-center justify-center hover:bg-surface"
+                  className="w-10 h-11 flex items-center justify-center rounded-full hover:bg-surface-container"
                 >
                   +
                 </button>
@@ -288,7 +288,7 @@ export function ProductDetailsPage() {
                 type="button"
                 disabled={!selectedVariant || isOutOfStock || addToCartMutation.isPending}
                 onClick={handleAddToCart}
-                className="btn-sweep flex-1 inline-flex items-center justify-center gap-2 py-3 px-6 bg-primary text-on-primary border border-primary rounded-full font-label text-label-lg disabled:opacity-50"
+                className="btn-sweep flex-1 inline-flex items-center justify-center gap-2 py-3 px-6 bg-primary text-on-primary rounded-full font-label text-label-lg disabled:opacity-50"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{addToCartMutation.isPending ? 'Adding...' : 'Add to Cart'}</span>
@@ -298,10 +298,10 @@ export function ProductDetailsPage() {
                 type="button"
                 onClick={handleWishlist}
                 aria-label="Save to wishlist"
-                className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
+                className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
                   isWishlisted
-                    ? 'border-primary bg-primary-container text-primary'
-                    : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary'
+                    ? 'bg-primary-container text-primary'
+                    : 'bg-[#FAFAFA] text-on-surface hover:bg-primary-container/50'
                 }`}
               >
                 <Heart
@@ -316,14 +316,14 @@ export function ProductDetailsPage() {
               type="button"
               disabled={!selectedVariant || isOutOfStock || buyNowMutation.isPending}
               onClick={handleBuyNow}
-              className="btn-sweep-secondary w-full py-3 px-6 bg-surface-container-low text-primary border border-primary rounded-full font-label text-label-lg disabled:opacity-50"
+              className="btn-sweep-secondary w-full py-3 px-6 bg-[#FAFAFA] text-primary rounded-full font-label text-label-lg disabled:opacity-50"
             >
               {buyNowMutation.isPending ? 'Preparing Checkout...' : 'Proceed to Checkout'}
             </button>
 
             {cartFeedback.text && (
               <div
-                className={`animate-slide-in-up p-3 rounded border border-outline-variant font-body text-body-sm flex items-center justify-between ${
+                className={`animate-slide-in-up p-3 rounded-lg font-body text-body-sm flex items-center justify-between ${
                   cartFeedback.type === 'success'
                     ? 'bg-success-container text-on-success-container'
                     : 'bg-error-container text-on-error-container'
@@ -353,10 +353,10 @@ export function ProductDetailsPage() {
                       key={variant.id}
                       type="button"
                       onClick={() => handleSelectVariant(variant)}
-                      className={`p-3.5 rounded text-left border transition-colors flex items-center justify-between gap-3 ${
+                      className={`p-3.5 rounded-lg text-left transition-colors flex items-center justify-between gap-3 ${
                         isSelected
-                          ? 'border-2 border-primary bg-surface-container-low'
-                          : 'border-outline-variant bg-surface-container-low hover:border-primary'
+                          ? 'bg-primary-container/70 ring-1 ring-primary/40'
+                          : 'bg-[#FAFAFA] hover:bg-surface-container'
                       }`}
                     >
                       <div>
@@ -380,28 +380,28 @@ export function ProductDetailsPage() {
           )}
 
           {/* Specs */}
-          <div className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
-            <table className="w-full text-left border-collapse">
-              <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+          <div className="bg-[#FAFAFA] rounded-xl overflow-hidden">
+            <table className="w-full text-left border-collapse bg-transparent">
+              <tbody className="font-body text-body-sm">
                 <tr>
-                  <th className="px-4 py-2.5 text-on-surface-variant font-normal w-36">Brand</th>
-                  <td className="px-4 py-2.5 text-on-surface">{product.brand}</td>
+                  <th className="px-5 py-3 text-on-surface-variant font-normal w-36">Brand</th>
+                  <td className="px-5 py-3 text-on-surface font-medium">{product.brand}</td>
                 </tr>
                 <tr>
-                  <th className="px-4 py-2.5 text-on-surface-variant font-normal">Material</th>
-                  <td className="px-4 py-2.5 text-on-surface">
+                  <th className="px-5 py-3 text-on-surface-variant font-normal">Material</th>
+                  <td className="px-5 py-3 text-on-surface font-medium">
                     {selectedVariant?.material || product.material || '—'}
                   </td>
                 </tr>
                 <tr>
-                  <th className="px-4 py-2.5 text-on-surface-variant font-normal">Dimensions</th>
-                  <td className="px-4 py-2.5 font-mono text-mono-sm text-on-surface">
+                  <th className="px-5 py-3 text-on-surface-variant font-normal">Dimensions</th>
+                  <td className="px-5 py-3 font-mono text-mono-sm text-on-surface font-medium">
                     {selectedVariant?.size || '—'}
                   </td>
                 </tr>
                 <tr>
-                  <th className="px-4 py-2.5 text-on-surface-variant font-normal">Weight</th>
-                  <td className="px-4 py-2.5 font-mono text-mono-sm text-on-surface">
+                  <th className="px-5 py-3 text-on-surface-variant font-normal">Weight</th>
+                  <td className="px-5 py-3 font-mono text-mono-sm text-on-surface font-medium">
                     {selectedVariant?.weightKg ? `${selectedVariant.weightKg} kg` : '—'}
                   </td>
                 </tr>

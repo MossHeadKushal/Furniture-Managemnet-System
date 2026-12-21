@@ -79,12 +79,12 @@ function SemiGaugeCard({ title, subtitle, value, ratio = 0.65, icon: Icon }) {
           <path
             d={arcPath(radius, startAngle, activeAngle)}
             fill="none"
-            stroke="#222222"
+            stroke="#7B3F00"
             strokeWidth="2.5"
             strokeLinecap="round"
           />
           {/* Indicator ring */}
-          <circle cx={dotX} cy={dotY} r="4.5" fill="#FFFFFF" stroke="#222222" strokeWidth="2.5" />
+          <circle cx={dotX} cy={dotY} r="4.5" fill="#FFFFFF" stroke="#7B3F00" strokeWidth="2.5" />
         </svg>
 
         <div className="-mt-9 text-center">
@@ -156,8 +156,8 @@ function RevenueAreaChart({ trends }) {
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-60 min-w-[420px]">
         <defs>
           <linearGradient id="revAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#222222" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#222222" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#7B3F00" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#7B3F00" stopOpacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -193,13 +193,13 @@ function RevenueAreaChart({ trends }) {
 
         {/* Smooth curve */}
         {points.length > 1 && (
-          <path d={linePath} fill="none" stroke="#8C8984" strokeWidth="2.2" />
+          <path d={linePath} fill="none" stroke="#7B3F00" strokeWidth="2.2" />
         )}
 
         {/* Data points */}
         {points.map((pt, i) => (
           <g key={i}>
-            <circle cx={pt.x} cy={pt.y} r="3" fill="#FFFFFF" stroke="#222222" strokeWidth="1.8" />
+            <circle cx={pt.x} cy={pt.y} r="3" fill="#FFFFFF" stroke="#7B3F00" strokeWidth="1.8" />
             <text
               x={pt.x}
               y={height - 8}
@@ -214,12 +214,12 @@ function RevenueAreaChart({ trends }) {
         {/* Highlight pill on latest point */}
         {lastPt && (
           <g transform={`translate(${Math.min(lastPt.x, width - 58)}, ${Math.max(lastPt.y - 24, 8)})`}>
-            <rect x="-32" y="-11" width="64" height="20" rx="10" fill="#F2F0EC" stroke="#E5E5E5" />
+            <rect x="-32" y="-11" width="64" height="20" rx="10" fill="#F8F2EC" stroke="#E5E5E5" />
             <text
               x="0"
               y="3"
               textAnchor="middle"
-              className="fill-[#222222] text-[10px] font-mono font-semibold"
+              className="fill-[#7B3F00] text-[10px] font-mono font-semibold"
             >
               {Math.round(lastPt.revenue / 1000)}k
             </text>
@@ -272,23 +272,30 @@ function ColumnCapChart({ trends }) {
               onMouseLeave={() => setHoveredIdx(null)}
               className="flex-1 h-full flex flex-col justify-end items-center relative cursor-pointer group"
             >
-              {/* Floating black pill badge */}
+              {/* Floating pill badge */}
               {isActive && (
-                <div className="mb-1.5 px-2 py-0.5 rounded-full bg-charcoal-black text-pure-white font-mono text-[10px] whitespace-nowrap shadow-sm">
+                <div
+                  style={{ backgroundColor: '#7B3F00' }}
+                  className="mb-1.5 px-2 py-0.5 rounded-full text-pure-white font-mono text-[10px] whitespace-nowrap shadow-sm"
+                >
                   {Math.round(bar.revenue / 1000)}k
                 </div>
               )}
 
-              {/* Gradient column with crisp dark top cap */}
+              {/* Gradient column with crisp #7B3F00 top cap */}
               <div
-                className={`w-full rounded-t-sm transition-all flex flex-col justify-start ${
-                  isActive
-                    ? 'bg-gradient-to-b from-[#D9D6D0] to-[#F7F7F5]'
-                    : 'bg-gradient-to-b from-[#ECEAE5] to-[#FAF9F6] group-hover:from-[#DFDCD6]'
-                }`}
-                style={{ height: `${pct}%` }}
+                className="w-full rounded-t-sm transition-all flex flex-col justify-start"
+                style={{
+                  height: `${pct}%`,
+                  background: isActive
+                    ? 'linear-gradient(to bottom, rgba(123, 63, 0, 0.28), rgba(123, 63, 0, 0.05))'
+                    : 'linear-gradient(to bottom, rgba(123, 63, 0, 0.14), rgba(123, 63, 0, 0.02))',
+                }}
               >
-                <div className="h-1 w-full bg-charcoal-black rounded-t-sm" />
+                <div
+                  style={{ backgroundColor: '#7B3F00' }}
+                  className="h-1 w-full rounded-t-sm"
+                />
               </div>
             </div>
           );
@@ -540,11 +547,11 @@ export function DashboardPage() {
               No product sales recorded yet.
             </p>
           ) : (
-            <div className="divide-y divide-soft-grey">
+            <div className="flex flex-col gap-3">
               {topProducts.map((prod) => (
                 <div
                   key={prod.productId || prod.productName}
-                  className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
+                  className="p-3 bg-surface-container-low rounded-xl flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[#F4F3F0] border border-soft-grey flex items-center justify-center text-primary shrink-0">
@@ -592,25 +599,28 @@ export function DashboardPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-separate border-spacing-y-2.5">
                 <thead>
                   <tr className="border-b border-soft-grey font-body text-[11px] font-medium text-outline">
-                    <th className="pb-2.5 pr-3 font-medium">Customer</th>
+                    <th className="pb-2.5 pl-3 pr-3 font-medium">Customer</th>
                     <th className="pb-2.5 pr-3 font-medium">Order</th>
                     <th className="pb-2.5 pr-3 font-medium">Type</th>
                     <th className="pb-2.5 pr-3 font-medium">Status</th>
-                    <th className="pb-2.5 text-right font-medium">Amount</th>
+                    <th className="pb-2.5 pr-3 text-right font-medium">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-soft-grey font-body text-[13px]">
+                <tbody className="font-body text-[13px]">
                   {latestFiveOrders.map((order) => {
                     const customerInitial = (order.customerName || 'C')
                       .trim()
                       .charAt(0)
                       .toUpperCase();
                     return (
-                      <tr key={order.id} className="hover:bg-[#FAF9F6] transition-colors">
-                        <td className="py-3 pr-3">
+                      <tr
+                        key={order.id}
+                        className="bg-surface-container-low hover:bg-surface-container transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                      >
+                        <td className="py-3 pl-3 pr-3">
                           <div className="flex items-center gap-2.5">
                             <span className="w-7 h-7 rounded-full bg-[#EFECE6] text-primary flex items-center justify-center font-label text-[11px] shrink-0">
                               {customerInitial}

@@ -8,12 +8,23 @@ export const loginAdmin = async (payload) => {
   return user;
 };
 
+let pendingRefreshPromise = null;
+
 export const refreshAdminSession = async () => {
-  const res = await apiClient.post('/auth/refresh');
-  const { user, accessToken, csrfToken } = res.data.data;
-  setAccessToken(accessToken);
-  setCsrfToken(csrfToken);
-  return user;
+  if (!pendingRefreshPromise) {
+    pendingRefreshPromise = apiClient
+      .post('/auth/refresh')
+      .then((res) => {
+        const { user, accessToken, csrfToken } = res.data.data;
+        setAccessToken(accessToken);
+        setCsrfToken(csrfToken);
+        return user;
+      })
+      .finally(() => {
+        pendingRefreshPromise = null;
+      });
+  }
+  return pendingRefreshPromise;
 };
 
 export const logoutAdmin = async () => {

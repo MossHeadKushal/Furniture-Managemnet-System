@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 import { AdminLayout } from '../layouts/AdminLayout';
 
@@ -45,6 +45,9 @@ const ReportsPage = lazy(() =>
 const AdminManagementPage = lazy(() =>
   import('../pages/AdminManagementPage').then((m) => ({ default: m.AdminManagementPage }))
 );
+const InquiriesPage = lazy(() =>
+  import('../pages/InquiriesPage').then((m) => ({ default: m.InquiriesPage }))
+);
 
 function ProtectedShell() {
   return (
@@ -88,8 +91,28 @@ export function AdminRoutes() {
           <Route path="/orders" element={<OrdersPaymentsPage />} />
           <Route path="/businesses" element={<BusinessApprovalsPage />} />
           <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/inquiries" element={<InquiriesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<AdminManagementPage />} />
+          <Route
+            path="*"
+            element={
+              <div className="py-20 text-center flex flex-col items-center gap-4">
+                <p className="font-label text-label-sm uppercase tracking-[0.14em] text-primary font-semibold">
+                  404
+                </p>
+                <h1 className="font-headline text-headline-lg text-charcoal-black">
+                  Page Not Found
+                </h1>
+                <Link
+                  to="/"
+                  className="px-6 py-2.5 bg-primary text-pure-white rounded-full font-label text-label-md"
+                >
+                  Back to Dashboard
+                </Link>
+              </div>
+            }
+          />
         </Route>
       </Routes>
     </Suspense>

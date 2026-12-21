@@ -1,9 +1,11 @@
 export function StatCard({ label, value, subtitle }) {
   return (
-    <div className="bg-pure-white border border-soft-grey rounded-xl p-5 flex flex-col gap-1">
-      <p className="font-body text-[12px] font-medium text-outline uppercase tracking-wide">{label}</p>
+    <div className="bg-surface-container-low border border-outline-variant rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-1.5 hover:border-[#B58B60] transition-colors">
+      <p className="font-label text-[13px] font-semibold text-outline uppercase tracking-wide">
+        {label}
+      </p>
       <p className="font-title text-[24px] font-bold text-charcoal-black tabular-nums">{value}</p>
-      {subtitle && <p className="font-body text-[12px] text-on-surface-variant">{subtitle}</p>}
+      {subtitle && <p className="font-body text-[14px] text-on-surface-variant">{subtitle}</p>}
     </div>
   );
 }

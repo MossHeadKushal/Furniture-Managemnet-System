@@ -176,17 +176,17 @@ export function SuppliersPage() {
         </form>
 
         <div className="lg:col-span-7 flex flex-col gap-4">
-          <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+          <div className="flex flex-col gap-4">
             {isLoading ? (
-              <div className="p-6 text-body-sm">Loading suppliers...</div>
+              <div className="bg-surface-container-low rounded-xl p-6 text-body-sm">Loading suppliers...</div>
             ) : suppliers.length === 0 ? (
-              <div className="p-6 text-body-sm text-on-surface-variant">No suppliers yet.</div>
+              <div className="bg-surface-container-low rounded-xl p-6 text-body-sm text-on-surface-variant">No suppliers yet.</div>
             ) : (
               suppliers.map((sup) => (
                 <div
                   key={sup.id}
                   onClick={() => setSelectedId(sup.id)}
-                  className="p-4 cursor-pointer hover:bg-surface flex items-center justify-between gap-4"
+                  className="bg-surface-container-low rounded-xl p-5 cursor-pointer hover:bg-surface-container transition-colors flex items-center justify-between gap-4"
                 >
                   <div>
                     <p className="font-title text-title-md text-on-surface">
@@ -237,9 +237,9 @@ export function SuppliersPage() {
                   No purchase orders for this supplier yet.
                 </p>
               ) : (
-                <div className="divide-y divide-outline-variant font-body text-body-sm">
+                <div className="flex flex-col gap-3 font-body text-body-sm">
                   {detail.purchaseOrders.map((po) => (
-                    <div key={po.id} className="py-2 flex justify-between">
+                    <div key={po.id} className="p-3 bg-surface rounded-lg flex justify-between">
                       <span className="font-mono text-primary">{po.poNumber}</span>
                       <span>{po.status}</span>
                       <span className="font-mono">{formatNPR(po.totalCost)}</span>

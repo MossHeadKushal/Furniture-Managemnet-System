@@ -1,5 +1,8 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { env } from '../../config/env.js';
 import { query, withTransaction } from '../../database/pool.js';
+import { sendPasswordResetNotification } from '../../services/notificationService.js';
 import { AppError } from '../../utils/AppError.js';
 import {
   getRefreshExpiryDate,
@@ -231,4 +234,71 @@ export const getCurrentUser = async (userId) => {
   }
 
   return formatUserRow(res.rows[0]);
+};
+
+export const requestPasswordReset = async (identifier) => {
+  const clean = identifier.trim();
+  const res = await query(
+    `SELECT id, full_name, email, phone, is_active
+     FROM users
+     WHERE LOWER(email) = LOWER($1) OR phone = $1
+     LIMIT 1`,
+    [clean]
+  );
+
+  if (res.rowCount === 0 || !res.rows[0].is_active) {
+    return { requested: true };
+  }
+
+  const user = res.rows[0];
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+  await query(
+    `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+     VALUES ($1, $2, $3)`,
+    [user.id, tokenHash, expiresAt]
+  );
+
+  const resetUrl = `${env.customerFrontendUrl}/reset-password?token=${rawToken}`;
+  await sendPasswordResetNotification({ user, resetUrl });
+
+  return { requested: true };
+};
+
+export const resetPasswordWithToken = async ({ token, newPassword }) => {
+  const tokenHash = hashToken(token);
+
+  return withTransaction(async (client) => {
+    const tokenRes = await client.query(
+      `SELECT id, user_id
+       FROM password_reset_tokens
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [tokenHash]
+    );
+
+    if (tokenRes.rowCount === 0) {
+      throw new AppError('Reset token is invalid or has expired', 400);
+    }
+
+    const row = tokenRes.rows[0];
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    await client.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [
+      passwordHash,
+      row.user_id,
+    ]);
+    await client.query('UPDATE password_reset_tokens SET used_at = NOW() WHERE id = $1', [
+      row.id,
+    ]);
+    await client.query(
+      'UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+      [row.user_id]
+    );
+
+    return { reset: true };
+  });
 };

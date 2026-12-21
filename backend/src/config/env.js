@@ -43,4 +43,16 @@ export const env = {
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
+  smtp: {
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: toInt(process.env.SMTP_PORT, 465),
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@swastikinterior.com.np',
+  },
+  sms: {
+    apiUrl: process.env.SMS_API_URL || '',
+    apiToken: process.env.SMS_API_TOKEN || '',
+    from: process.env.SMS_FROM || 'Swastik',
+  },
 };

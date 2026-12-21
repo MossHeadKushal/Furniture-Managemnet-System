@@ -189,14 +189,14 @@ export function WarehousesPage() {
           </div>
         </form>
 
-        <div className="lg:col-span-7 bg-surface-container-low border border-outline-variant rounded overflow-hidden">
+        <div className="lg:col-span-7 overflow-hidden">
           {isLoading ? (
-            <div className="p-6 font-body text-body-md text-on-surface-variant">
+            <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-md text-on-surface-variant">
               Loading warehouses...
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-separate border-spacing-y-3">
                 <thead className="bg-surface border-b border-outline-variant">
                   <tr>
                     <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
@@ -213,9 +213,12 @@ export function WarehousesPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+                <tbody className="font-body text-body-sm">
                   {warehouses.map((wh) => (
-                    <tr key={wh.id}>
+                    <tr
+                      key={wh.id}
+                      className="bg-surface-container-low hover:bg-surface-container transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                    >
                       <td className="px-4 py-3">
                         <p className="font-title text-title-md text-on-surface">{wh.name}</p>
                         <p className="font-mono text-mono-sm text-on-surface-variant">

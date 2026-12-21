@@ -1,31 +1,31 @@
 import { Link } from 'react-router-dom';
 import { Hammer, Leaf, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
-import logoImage from '../assets/logo.png';
+import heroShowcase from '../assets/DeluxBed.jpeg';
 
 const PILLARS = [
   {
     icon: Hammer,
-    title: 'Handcrafted Joinery',
+    title: 'Complete Interior Design',
     description:
-      'Every piece is built by Nepali master artisans using kiln-dried solid teak, oak, and walnut with mortise-and-tenon joinery.',
+      'Full-service interior design from concept to completion, including space planning, color schemes, furniture selection, and styling.',
   },
   {
     icon: Leaf,
-    title: 'Responsibly Sourced Timber',
+    title: 'Custom Furniture Design',
     description:
-      'We source certified hardwood and low-VOC natural oils so your furniture ages gracefully in Nepal’s climate.',
+      'Bespoke furniture pieces crafted to your exact specifications using premium materials and traditional craftsmanship techniques.',
   },
   {
     icon: ShieldCheck,
-    title: 'Made for Homes & Studios',
+    title: 'Space Planning & Layout',
     description:
-      'From single-room residences to multi-floor hospitality and commercial projects, our pieces are engineered for daily durability.',
+      'Optimize your space with intelligent layout solutions that maximize functionality while maintaining aesthetic appeal.',
   },
   {
     icon: Sparkles,
-    title: 'Tailored Finishes & Sizing',
+    title: 'Design Consultation',
     description:
-      'Choose from curated standard dimensions or collaborate with our workshop on made-to-order proportions and upholstery.',
+      'Expert consultation to understand your needs, preferences, and budget to create a personalized design strategy.',
   },
 ];
 
@@ -33,59 +33,57 @@ export function AboutPage() {
   return (
     <div className="bg-surface">
       {/* Hero */}
-      <section className="bg-pure-white">
-        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6">
+      <section className="bg-gradient-to-r from-[#FDEBD6] via-[#FFF6EC] to-white min-h-[calc(100vh-5rem)] flex items-center">
+        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 flex flex-col gap-6">
               <p
-                className="animate-fade-up font-label text-label-sm uppercase tracking-widest text-primary font-semibold mb-3"
+                className="animate-fade-up font-label text-[14px] font-semibold text-primary tracking-[0.14em] uppercase"
                 style={{ animationDelay: '0ms' }}
               >
-                Our Story
+                Our Heritage
               </p>
               <h1
-                className="animate-fade-up font-headline text-display-sm lg:text-display-md text-on-surface max-w-3xl"
+                className="animate-fade-up font-display text-[44px] sm:text-[56px] lg:text-[68px] leading-[1.05] tracking-[-0.02em] text-on-surface"
                 style={{ animationDelay: '100ms' }}
               >
-                Timeless Nepali Craftsmanship, Designed for Modern Living
+                Janaki Legacy
               </h1>
               <p
-                className="animate-fade-up mt-5 font-body text-body-lg text-on-surface-variant max-w-2xl leading-relaxed"
+                className="animate-fade-up font-body text-[18px] lg:text-[20px] text-on-surface-variant max-w-prose leading-relaxed"
                 style={{ animationDelay: '200ms' }}
               >
-                Swastik Interior is a Kathmandu-based furniture atelier and wholesale partner dedicated to
-                warm, enduring solid-wood furniture. We blend architectural proportion with honest
-                natural materials—walnut, oak, brass, and hand-loomed textiles.
+                For generations, the Janaki Legacy has been synonymous with exceptional craftsmanship
+                and timeless design. Our heritage piece represents the perfect blend of traditional
+                artistry and contemporary elegance, crafted with the same dedication and attention
+                to detail that has defined our family&apos;s commitment to quality.
               </p>
               <div
-                className="animate-fade-up mt-8 flex flex-wrap gap-3"
+                className="animate-fade-up flex flex-wrap items-center gap-4 pt-2"
                 style={{ animationDelay: '300ms' }}
               >
                 <Link
                   to="/products"
-                  className="btn-sweep inline-flex items-center gap-2 px-6 py-3 bg-primary text-on-primary border border-primary font-label text-label-md rounded-full"
+                  className="btn-sweep inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-primary text-on-primary rounded-full font-label text-[16px] font-semibold shadow-sm"
                 >
-                  Explore Collection
+                  <span>Explore Collections</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/business/register"
-                  className="btn-sweep-secondary inline-flex items-center gap-2 px-6 py-3 border border-outline-variant bg-surface text-on-surface font-label text-label-md rounded-full hover:border-primary"
+                  className="btn-sweep-secondary inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-transparent text-primary rounded-full ring-1 ring-primary/45 font-label text-[16px] font-semibold"
                 >
-                  B2B &amp; Trade Partnerships
+                  <span>B2B &amp; Trade Partnerships</span>
                 </Link>
               </div>
             </div>
 
-            <div
-              className="animate-fade-up lg:col-span-6 flex justify-center lg:justify-end"
-              style={{ animationDelay: '200ms' }}
-            >
-              <div className="bg-pure-white flex flex-col items-center justify-center w-full">
+            <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '200ms' }}>
+              <div className="animate-float-slow rounded-2xl overflow-hidden shadow-lg bg-surface">
                 <img
-                  src={logoImage}
-                  alt="Swastik Interior"
-                  className="w-full max-w-[520px] h-auto object-contain transition-transform duration-500 hover:scale-[1.02]"
+                  src={heroShowcase}
+                  alt="Swastik Interior heritage craftsmanship"
+                  className="w-full h-[360px] sm:h-[440px] lg:h-[520px] object-cover transition-transform duration-500 hover:scale-[1.03]"
                 />
               </div>
             </div>
@@ -95,12 +93,12 @@ export function AboutPage() {
 
       {/* Craft Pillars */}
       <section className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
-        <div className="mb-10 animate-fade-up">
-          <p className="font-label text-label-sm uppercase tracking-widest text-primary font-semibold mb-2">
-            What Defines Us
+        <div className="mb-8 lg:mb-10 animate-fade-up flex flex-col gap-2">
+          <p className="font-label text-[14px] uppercase tracking-[0.14em] text-primary font-semibold">
+            What We Offer
           </p>
-          <h2 className="font-headline text-headline-md text-on-surface">
-            Built with Intention, Finished by Hand
+          <h2 className="font-headline text-[28px] sm:text-[34px] leading-[1.2] tracking-[-0.01em] text-on-surface">
+            Comprehensive Interior Solutions
           </h2>
         </div>
 
@@ -111,7 +109,7 @@ export function AboutPage() {
               <div
                 key={pillar.title}
                 style={{ animationDelay: `${idx * 90}ms` }}
-                className="animate-fade-up p-6 bg-surface-container-low border border-outline-variant rounded-lg hover:border-primary/40 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
+                className="animate-fade-up p-6 bg-surface-container-low border border-outline-variant rounded-lg hover:border-primary/40 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary mb-4">
                   <Icon className="w-5 h-5" />
@@ -128,16 +126,16 @@ export function AboutPage() {
 
       {/* Showrooms */}
       <section className="bg-surface-container/40">
-        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            <div>
-              <p className="font-label text-label-sm uppercase tracking-widest text-primary font-semibold mb-2">
+            <div className="flex flex-col gap-2">
+              <p className="font-label text-[14px] uppercase tracking-[0.14em] text-primary font-semibold">
                 Visit Our Spaces
               </p>
-              <h2 className="font-headline text-headline-md text-on-surface">
+              <h2 className="font-headline text-[28px] sm:text-[34px] leading-[1.2] tracking-[-0.01em] text-on-surface">
                 Showrooms &amp; Workshop
               </h2>
-              <p className="mt-3 font-body text-body-md text-on-surface-variant">
+              <p className="font-body text-[16px] lg:text-[18px] text-on-surface-variant leading-relaxed">
                 Experience timber samples, fabric swatches, and finished silhouettes in person.
               </p>
             </div>

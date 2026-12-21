@@ -139,11 +139,11 @@ export function AdminQuotationsPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant h-fit">
+        <div className="lg:col-span-5 flex flex-col gap-3 h-fit">
           {isLoading ? (
-            <div className="p-6 font-body text-body-sm text-on-surface-variant">Loading...</div>
+            <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-sm text-on-surface-variant">Loading...</div>
           ) : quotations.length === 0 ? (
-            <div className="p-6 font-body text-body-sm text-on-surface-variant">
+            <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-sm text-on-surface-variant">
               No quotations found.
             </div>
           ) : (
@@ -151,8 +151,8 @@ export function AdminQuotationsPage() {
               <div
                 key={q.id}
                 onClick={() => setSelectedId(q.id)}
-                className={`p-4 cursor-pointer flex items-center justify-between gap-3 ${
-                  selectedId === q.id ? 'bg-surface' : 'hover:bg-surface'
+                className={`rounded-xl p-5 cursor-pointer flex items-center justify-between gap-3 transition-colors ${
+                  selectedId === q.id ? 'bg-surface-container' : 'bg-surface-container-low hover:bg-surface-container'
                 }`}
               >
                 <div>
