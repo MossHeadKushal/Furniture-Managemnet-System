@@ -20,6 +20,16 @@ export const fetchInventory = async (params = {}) => {
   return res.data.data.inventory;
 };
 
+export const fetchSimpleInventory = async (params = {}) => {
+  const res = await apiClient.get('/inventory/simple', { params });
+  return res.data.data.items;
+};
+
+export const setVariantStock = async (payload) => {
+  const res = await apiClient.post('/inventory/set-stock', payload);
+  return res.data.data;
+};
+
 export const fetchStockMovements = async (params = {}) => {
   const res = await apiClient.get('/inventory/movements', { params });
   return res.data.data;

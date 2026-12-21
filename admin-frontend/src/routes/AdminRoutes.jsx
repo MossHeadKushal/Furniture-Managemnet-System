@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { Link, Outlet, Route, Routes } from 'react-router-dom';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 import { AdminLayout } from '../layouts/AdminLayout';
 
@@ -21,9 +21,6 @@ const ProductDetailAdminPage = lazy(() =>
 const CategoriesPage = lazy(() =>
   import('../pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage }))
 );
-const WarehousesPage = lazy(() =>
-  import('../pages/WarehousesPage').then((m) => ({ default: m.WarehousesPage }))
-);
 const InventoryPage = lazy(() =>
   import('../pages/InventoryPage').then((m) => ({ default: m.InventoryPage }))
 );
@@ -36,15 +33,6 @@ const AdminQuotationsPage = lazy(() =>
 const OrdersPaymentsPage = lazy(() =>
   import('../pages/OrdersPaymentsPage').then((m) => ({ default: m.OrdersPaymentsPage }))
 );
-const SuppliersPage = lazy(() =>
-  import('../pages/SuppliersPage').then((m) => ({ default: m.SuppliersPage }))
-);
-const PurchaseOrdersPage = lazy(() =>
-  import('../pages/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage }))
-);
-const FulfillmentPage = lazy(() =>
-  import('../pages/FulfillmentPage').then((m) => ({ default: m.FulfillmentPage }))
-);
 const BusinessApprovalsPage = lazy(() =>
   import('../pages/BusinessApprovalsPage').then((m) => ({ default: m.BusinessApprovalsPage }))
 );
@@ -56,6 +44,9 @@ const ReportsPage = lazy(() =>
 );
 const AdminManagementPage = lazy(() =>
   import('../pages/AdminManagementPage').then((m) => ({ default: m.AdminManagementPage }))
+);
+const InquiriesPage = lazy(() =>
+  import('../pages/InquiriesPage').then((m) => ({ default: m.InquiriesPage }))
 );
 
 function ProtectedShell() {
@@ -94,18 +85,34 @@ export function AdminRoutes() {
           <Route path="/products/:id" element={<ProductDetailAdminPage />} />
           <Route path="/products/:id/edit" element={<ProductFormPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/warehouses" element={<WarehousesPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/quotations" element={<AdminQuotationsPage />} />
           <Route path="/orders" element={<OrdersPaymentsPage />} />
-          <Route path="/suppliers" element={<SuppliersPage />} />
-          <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
-          <Route path="/fulfillment" element={<FulfillmentPage />} />
           <Route path="/businesses" element={<BusinessApprovalsPage />} />
           <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/inquiries" element={<InquiriesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<AdminManagementPage />} />
+          <Route
+            path="*"
+            element={
+              <div className="py-20 text-center flex flex-col items-center gap-4">
+                <p className="font-label text-label-sm uppercase tracking-[0.14em] text-primary font-semibold">
+                  404
+                </p>
+                <h1 className="font-headline text-headline-lg text-charcoal-black">
+                  Page Not Found
+                </h1>
+                <Link
+                  to="/"
+                  className="px-6 py-2.5 bg-primary text-pure-white rounded-full font-label text-label-md"
+                >
+                  Back to Dashboard
+                </Link>
+              </div>
+            }
+          />
         </Route>
       </Routes>
     </Suspense>

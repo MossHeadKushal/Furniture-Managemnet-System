@@ -105,7 +105,24 @@ export const listUserOrders = async (userId, { page = 1, limit = 15 } = {}) => {
   ]);
   const ordersRes = await query(
     `SELECT o.*,
-            COALESCE(SUM(oi.quantity), 0)::int AS item_count
+            COALESCE(SUM(oi.quantity), 0)::int AS item_count,
+            (
+              SELECT COALESCE(
+                (SELECT pi.url FROM product_images pi WHERE pi.product_id = oi_first.product_id ORDER BY pi.is_primary DESC, pi.display_order ASC, pi.id ASC LIMIT 1),
+                NULL
+              )
+              FROM order_items oi_first
+              WHERE oi_first.order_id = o.id
+              ORDER BY oi_first.id ASC
+              LIMIT 1
+            ) AS primary_image,
+            (
+              SELECT oi_first.product_name
+              FROM order_items oi_first
+              WHERE oi_first.order_id = o.id
+              ORDER BY oi_first.id ASC
+              LIMIT 1
+            ) AS preview_product_name
      FROM orders o
      LEFT JOIN order_items oi ON oi.order_id = o.id
      WHERE o.user_id = $1
@@ -119,6 +136,8 @@ export const listUserOrders = async (userId, { page = 1, limit = 15 } = {}) => {
     orders: ordersRes.rows.map((row) => ({
       ...formatOrder(row),
       itemCount: row.item_count,
+      primaryImage: row.primary_image || null,
+      previewProductName: row.preview_product_name || null,
     })),
     pagination: {
       page: pageNum,

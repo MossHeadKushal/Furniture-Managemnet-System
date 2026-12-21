@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import { AdminRoutes } from './routes/AdminRoutes';
 
@@ -24,7 +25,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AdminAuthProvider>
         <BrowserRouter>
-          <AdminRoutes />
+          <ErrorBoundary>
+            <AdminRoutes />
+          </ErrorBoundary>
         </BrowserRouter>
       </AdminAuthProvider>
     </QueryClientProvider>

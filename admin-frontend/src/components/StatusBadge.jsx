@@ -1,14 +1,15 @@
 export function StatusBadge({ variant = 'neutral', children }) {
   const variants = {
-    success: 'bg-success-container text-on-success-container border-outline-variant',
-    warning: 'bg-warning-container text-on-warning-container border-outline-variant',
-    error: 'bg-error-container text-on-error-container border-outline-variant',
-    neutral: 'bg-surface-container text-on-surface-variant border-outline-variant',
+    success: 'bg-[#E6F4EA] text-[#1E6B3A] border-[#CEEAD6]',
+    warning: 'bg-[#FEF3E2] text-[#A15C07] border-[#FDE2B8]',
+    error: 'bg-[#FCE8E6] text-[#C5221F] border-[#FAD2CF]',
+    info: 'bg-[#E8F0FE] text-[#1967D2] border-[#D2E3FC]',
+    neutral: 'bg-[#F4F3F0] text-[#5C5C5C] border-[#E5E5E5]',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm border font-label text-label-sm ${variants[variant] || variants.neutral}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border font-label text-[13px] font-semibold ${variants[variant] || variants.neutral}`}
     >
       {children}
     </span>

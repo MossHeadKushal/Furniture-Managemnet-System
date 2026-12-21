@@ -203,15 +203,15 @@ export function PurchaseOrdersPage() {
       </form>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant h-fit">
+        <div className="lg:col-span-5 flex flex-col gap-3 h-fit">
           {isLoading ? (
-            <div className="p-6 text-body-sm">Loading POs...</div>
+            <div className="bg-surface-container-low rounded-xl p-6 text-body-sm">Loading POs...</div>
           ) : (
             pos.map((po) => (
               <div
                 key={po.id}
                 onClick={() => setSelectedId(po.id)}
-                className="p-4 cursor-pointer hover:bg-surface flex items-center justify-between gap-2"
+                className="bg-surface-container-low rounded-xl p-5 cursor-pointer hover:bg-surface-container transition-colors flex items-center justify-between gap-2"
               >
                 <div>
                   <p className="font-mono text-mono-md text-primary">{po.poNumber}</p>
@@ -242,11 +242,11 @@ export function PurchaseOrdersPage() {
                 <StatusBadge variant="neutral">{detail.status.toUpperCase()}</StatusBadge>
               </div>
 
-              <div className="divide-y divide-outline-variant font-body text-body-sm">
+              <div className="flex flex-col gap-3 font-body text-body-sm">
                 {detail.items.map((item) => {
                   const remaining = item.orderedQty - item.receivedQty;
                   return (
-                    <div key={item.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div key={item.id} className="p-3 bg-surface rounded-lg flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="font-title text-title-md">
                           {item.productName} ({item.variantName})

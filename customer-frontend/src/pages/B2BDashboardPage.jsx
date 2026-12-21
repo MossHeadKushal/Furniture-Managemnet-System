@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Check, FileText, Package, ShoppingBag, X } from 'lucide-react';
+import { Building2, Check, FileText, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '../components/StatusBadge';
@@ -14,6 +14,7 @@ import {
   respondToQuotation,
 } from '../services/b2bService';
 import { addCartItem } from '../services/shopService';
+import { formatImageUrl } from '../services/catalogService';
 import { formatNPR } from '../utils/formatCurrency';
 
 export function B2BDashboardPage() {
@@ -102,7 +103,7 @@ export function B2BDashboardPage() {
 
   if (!isApproved) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="bg-surface-container-low border border-outline-variant rounded p-8 text-center flex flex-col items-center gap-4">
           <Building2 className="w-10 h-10 text-primary" />
           <h1 className="font-headline text-headline-md text-on-surface">
@@ -115,13 +116,13 @@ export function B2BDashboardPage() {
           <div className="flex items-center gap-3 pt-2">
             <Link
               to="/business/status"
-              className="px-5 py-2.5 bg-primary text-on-primary rounded font-label text-label-md"
+              className="btn-sweep px-5 py-2.5 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
             >
               Check Approval Status
             </Link>
             <Link
               to="/business/register"
-              className="px-5 py-2.5 border border-primary text-primary rounded font-label text-label-md"
+              className="btn-sweep-secondary px-5 py-2.5 border border-primary text-primary rounded-full font-label text-label-md"
             >
               Register Business
             </Link>
@@ -133,7 +134,7 @@ export function B2BDashboardPage() {
 
   if (loadingDash) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-on-surface-variant">
         Loading B2B Wholesale Portal...
       </div>
     );
@@ -167,7 +168,7 @@ export function B2BDashboardPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 flex flex-col gap-6">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-outline-variant">
         <div>
@@ -184,7 +185,7 @@ export function B2BDashboardPage() {
           <StatusBadge variant="success">APPROVED BUSINESS</StatusBadge>
           <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+            className="btn-sweep inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Bulk Cart &amp; Checkout</span>
@@ -204,7 +205,7 @@ export function B2BDashboardPage() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded font-label text-label-md transition-colors ${
+            className={`px-5 py-2 rounded-full font-label text-label-md transition-colors ${
               activeTab === tab.id
                 ? 'bg-primary text-on-primary'
                 : 'bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary'
@@ -322,101 +323,156 @@ export function B2BDashboardPage() {
 
       {/* Tab 2: Wholesale Catalog & Bulk Order */}
       {activeTab === 'catalog' && (
-        <div className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
+        <div>
           {loadingCatalog ? (
-            <div className="p-6 font-body text-body-md text-on-surface-variant">
+            <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8 font-body text-body-md text-on-surface-variant">
               Loading wholesale catalog...
             </div>
+          ) : catalog.length === 0 ? (
+            <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8 text-center font-body text-body-md text-on-surface-variant">
+              No wholesale catalog items available.
+            </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-surface border-b border-outline-variant">
-                  <tr>
-                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
-                      Product / Variant
-                    </th>
-                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
-                      Pricing &amp; Tiers (NPR)
-                    </th>
-                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant">
-                      Stock
-                    </th>
-                    <th className="px-4 py-3 font-label text-label-sm text-on-surface-variant text-right">
-                      Bulk Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant font-body text-body-sm">
-                  {catalog.map((item) => {
-                    const qty = bulkQtys[item.variantId] ?? item.minimumOrderQty ?? 1;
-                    return (
-                      <tr key={item.variantId}>
-                        <td className="px-4 py-3">
-                          <p className="font-title text-title-md text-on-surface">
-                            {item.productName} — {item.variantName}
-                          </p>
-                          <p className="font-mono text-mono-sm text-on-surface-variant">
-                            SKU: {item.sku} • MOQ: {item.minimumOrderQty}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="font-mono text-mono-md text-primary font-bold">
-                            {formatNPR(item.effectivePrice)}
-                          </p>
-                          {item.wholesaleTiers.length > 0 && (
-                            <p className="font-mono text-mono-sm text-on-surface-variant mt-0.5">
-                              {item.wholesaleTiers
-                                .map((t) => `${t.minQty}+: ${formatNPR(t.unitPrice)}`)
-                                .join(' | ')}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge variant={item.inStock ? 'success' : 'error'}>
-                            {item.availableQty} avail
-                          </StatusBadge>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-2">
-                            <input
-                              type="number"
-                              min={1}
-                              value={qty}
-                              onChange={(e) =>
-                                setBulkQtys((prev) => ({
-                                  ...prev,
-                                  [item.variantId]: Number(e.target.value),
-                                }))
-                              }
-                              className="w-20 px-2.5 py-1.5 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-                            />
-                            <button
-                              type="button"
-                              disabled={!item.inStock || bulkAddMutation.isPending}
-                              onClick={() =>
-                                bulkAddMutation.mutate({
-                                  variantId: item.variantId,
-                                  quantity: Number(qty),
-                                })
-                              }
-                              className="px-3 py-1.5 bg-primary text-on-primary rounded font-label text-label-sm hover:bg-charcoal-black disabled:opacity-50"
-                            >
-                              Add Bulk
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => addItemToQuoteDraft(item)}
-                              className="px-3 py-1.5 border border-primary text-primary rounded font-label text-label-sm hover:bg-primary-container"
-                            >
-                              Quote
-                            </button>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {catalog.map((item) => {
+                const qty = bulkQtys[item.variantId] ?? item.minimumOrderQty ?? 1;
+                const imgUrl = formatImageUrl(item.primaryImage);
+                return (
+                  <article
+                    key={item.variantId}
+                    className="group bg-pure-white border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <div>
+                      <Link
+                        to={`/products/${item.productSlug}`}
+                        className="relative block aspect-[4/3] bg-surface-container border-b border-outline-variant overflow-hidden"
+                      >
+                        {imgUrl ? (
+                          <img
+                            src={imgUrl}
+                            alt={item.productName}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center font-headline text-headline-sm text-on-surface-variant">
+                            {item.categoryName || 'Swastik Interior'}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        )}
+                        <div className="absolute top-3 right-3">
+                          <StatusBadge variant={item.inStock ? 'success' : 'error'}>
+                            {item.inStock ? `${item.availableQty} in stock` : 'Out of Stock'}
+                          </StatusBadge>
+                        </div>
+                      </Link>
+
+                      <div className="p-5 flex flex-col gap-3">
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="font-label text-label-sm uppercase tracking-wider text-primary">
+                              {item.categoryName}
+                            </span>
+                            <span className="font-mono text-mono-sm text-on-surface-variant">
+                              SKU: {item.sku}
+                            </span>
+                          </div>
+                          <Link
+                            to={`/products/${item.productSlug}`}
+                            className="font-headline text-title-lg text-on-surface hover:text-primary transition-colors block"
+                          >
+                            {item.productName}
+                          </Link>
+                          <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
+                            Variant: <span className="font-medium text-on-surface">{item.variantName}</span>
+                          </p>
+                        </div>
+
+                        {(item.material || item.size || item.color) && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.material && (
+                              <span className="px-2.5 py-1 rounded-full bg-surface border border-outline-variant font-body text-body-sm text-on-surface">
+                                {item.material}
+                              </span>
+                            )}
+                            {item.size && (
+                              <span className="px-2.5 py-1 rounded-full bg-surface border border-outline-variant font-body text-body-sm text-on-surface">
+                                {item.size}
+                              </span>
+                            )}
+                            {item.color && (
+                              <span className="px-2.5 py-1 rounded-full bg-surface border border-outline-variant font-body text-body-sm text-on-surface">
+                                {item.color}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="pt-2 border-t border-outline-variant flex items-baseline justify-between gap-2">
+                          <div>
+                            <span className="font-label text-label-sm text-on-surface-variant block">
+                              Wholesale Rate
+                            </span>
+                            <span className="font-headline text-headline-sm text-primary tabular-nums">
+                              {formatNPR(item.effectivePrice)}
+                            </span>
+                          </div>
+                          <span className="font-mono text-mono-sm text-on-surface-variant">
+                            Min. Order: {item.minimumOrderQty}
+                          </span>
+                        </div>
+
+                        {item.wholesaleTiers.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.wholesaleTiers.map((t) => (
+                              <span
+                                key={t.minQty}
+                                className="px-2 py-0.5 rounded bg-primary-container/50 font-mono text-mono-sm text-on-surface"
+                              >
+                                {t.minQty}+: {formatNPR(t.unitPrice)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-5 pt-3 border-t border-outline-variant bg-surface/50 flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        aria-label={`Quantity for ${item.productName}`}
+                        value={qty}
+                        onChange={(e) =>
+                          setBulkQtys((prev) => ({
+                            ...prev,
+                            [item.variantId]: Number(e.target.value),
+                          }))
+                        }
+                        className="w-20 px-3 py-2 bg-pure-white border border-outline-variant rounded-full text-center font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!item.inStock || bulkAddMutation.isPending}
+                        onClick={() =>
+                          bulkAddMutation.mutate({
+                            variantId: item.variantId,
+                            quantity: Number(qty),
+                          })
+                        }
+                        className="btn-sweep flex-1 py-2 px-4 bg-primary text-on-primary border border-primary rounded-full font-label text-label-sm disabled:opacity-50"
+                      >
+                        Add Bulk
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addItemToQuoteDraft(item)}
+                        className="btn-sweep-secondary py-2 px-4 border border-primary text-primary bg-pure-white rounded-full font-label text-label-sm"
+                      >
+                        Quote
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -507,7 +563,7 @@ export function B2BDashboardPage() {
             <button
               type="submit"
               disabled={quoteMutation.isPending}
-              className="py-2.5 px-4 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+              className="btn-sweep py-2.5 px-5 bg-primary text-on-primary border border-primary rounded-full font-label text-label-md"
             >
               {quoteMutation.isPending ? 'Submitting...' : 'Submit Quotation Request'}
             </button>

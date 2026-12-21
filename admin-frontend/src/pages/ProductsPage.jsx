@@ -58,7 +58,7 @@ export function ProductsPage() {
         </div>
         <Link
           to="/products/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-on-primary rounded-full font-label text-label-md hover:bg-charcoal-black"
         >
           <Plus className="w-4 h-4" />
           <span>Add Product</span>
@@ -116,18 +116,18 @@ export function ProductsPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
+      <div className="overflow-hidden">
         {isLoading ? (
-          <div className="p-6 font-body text-body-md text-on-surface-variant">
+          <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-md text-on-surface-variant">
             Loading products...
           </div>
         ) : products.length === 0 ? (
-          <div className="p-8 text-center font-body text-body-md text-on-surface-variant">
+          <div className="bg-surface-container-low rounded-xl p-8 text-center font-body text-body-md text-on-surface-variant">
             No products match your filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-separate border-spacing-y-3">
               <thead className="bg-surface border-b border-outline-variant">
                 <tr>
                   <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
@@ -150,19 +150,22 @@ export function ProductsPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant font-body text-body-md">
+              <tbody className="font-body text-body-md">
                 {products.map((prod) => (
-                  <tr key={prod.id}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
+                  <tr
+                    key={prod.id}
+                    className="bg-surface-container-low hover:bg-surface-container transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-4">
                         {prod.primaryImage ? (
                           <img
                             src={formatImageUrl(prod.primaryImage)}
                             alt={prod.name}
-                            className="w-12 h-10 object-cover rounded border border-outline-variant"
+                            className="w-20 h-16 object-cover rounded-xl border border-outline-variant shrink-0"
                           />
                         ) : (
-                          <div className="w-12 h-10 rounded bg-surface-container border border-outline-variant flex items-center justify-center font-label text-label-sm text-on-surface-variant">
+                          <div className="w-20 h-16 rounded-xl bg-surface-container border border-outline-variant flex items-center justify-center font-label text-label-sm text-on-surface-variant shrink-0">
                             No Img
                           </div>
                         )}
@@ -179,31 +182,31 @@ export function ProductsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-on-surface-variant">{prod.categoryName}</td>
-                    <td className="px-4 py-3 font-mono text-mono-sm text-on-surface-variant">
+                    <td className="px-5 py-4 text-on-surface-variant">{prod.categoryName}</td>
+                    <td className="px-5 py-4 font-mono text-mono-sm text-on-surface-variant">
                       {prod.productType}
                     </td>
-                    <td className="px-4 py-3 font-mono text-mono-sm tabular-nums">
+                    <td className="px-5 py-4 font-mono text-mono-sm tabular-nums">
                       {prod.minPrice !== null ? formatNPR(prod.minPrice) : '—'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4">
                       <StatusBadge variant={prod.isActive ? 'success' : 'neutral'}>
                         {prod.isActive ? 'Active' : 'Inactive'}
                       </StatusBadge>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="px-5 py-4 text-right">
+                      <div className="inline-flex items-center gap-2">
                         <Link
                           to={`/products/${prod.id}`}
                           aria-label={`Manage ${prod.name}`}
-                          className="p-1.5 rounded border border-outline-variant text-on-surface hover:border-primary"
+                          className="p-2 rounded-lg border border-outline-variant text-on-surface hover:border-primary"
                         >
                           <Eye className="w-4 h-4" />
                         </Link>
                         <Link
                           to={`/products/${prod.id}/edit`}
                           aria-label={`Edit ${prod.name}`}
-                          className="p-1.5 rounded border border-outline-variant text-on-surface hover:border-primary"
+                          className="p-2 rounded-lg border border-outline-variant text-on-surface hover:border-primary"
                         >
                           <Pencil className="w-4 h-4" />
                         </Link>
@@ -211,7 +214,7 @@ export function ProductsPage() {
                           type="button"
                           onClick={() => deleteMutation.mutate(prod.id)}
                           aria-label={`Delete ${prod.name}`}
-                          className="p-1.5 rounded border border-outline-variant text-error hover:border-error"
+                          className="p-2 rounded-lg border border-outline-variant text-error hover:border-error"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

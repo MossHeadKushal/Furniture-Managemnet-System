@@ -28,6 +28,13 @@ export const deleteCategory = async (id) => {
   return res.data;
 };
 
+export const uploadCategoryImage = async (id, formData) => {
+  const res = await apiClient.post(`/categories/${id}/image`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data.data.category;
+};
+
 export const fetchProducts = async (params = {}) => {
   const res = await apiClient.get('/products', { params });
   return res.data.data;

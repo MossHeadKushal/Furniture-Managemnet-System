@@ -79,7 +79,7 @@ export function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 px-6 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-charcoal-black transition-colors duration-state-change mt-2"
+            className="w-full py-3 px-6 bg-charcoal-black text-pure-white rounded font-label text-label-lg transition-colors duration-300 mt-2"
           >
             {submitting ? 'Verifying...' : 'Sign In to Admin Portal'}
           </button>

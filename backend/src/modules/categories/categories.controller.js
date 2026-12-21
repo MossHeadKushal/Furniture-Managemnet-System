@@ -41,3 +41,13 @@ export const deleteCategory = asyncHandler(async (req, res) => {
     message: 'Category deleted successfully',
   });
 });
+
+export const uploadCategoryImage = asyncHandler(async (req, res) => {
+  const category = await categoriesService.uploadCategoryImage(req.params.id, req.files);
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Category image uploaded successfully',
+    data: { category },
+  });
+});

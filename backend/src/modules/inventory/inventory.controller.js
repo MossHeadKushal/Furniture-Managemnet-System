@@ -55,3 +55,23 @@ export const transfer = asyncHandler(async (req, res) => {
     data: result,
   });
 });
+
+export const getSimpleInventory = asyncHandler(async (req, res) => {
+  const items = await inventoryService.listSimpleInventory(req.query);
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Product stock fetched successfully',
+    data: { items },
+  });
+});
+
+export const setStock = asyncHandler(async (req, res) => {
+  const result = await inventoryService.setVariantStock(req.body, req.user.id);
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Product stock updated successfully',
+    data: result,
+  });
+});

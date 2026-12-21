@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '../components/StatusBadge';
+import { formatImageUrl } from '../services/catalogService';
 import { fetchMyOrders } from '../services/shopService';
 import { formatNPR } from '../utils/formatCurrency';
 
@@ -13,7 +15,7 @@ export function OrdersPage() {
   const orders = data?.orders || [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="font-headline text-headline-lg text-on-surface">My Orders</h1>
@@ -58,16 +60,38 @@ export function OrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                {orders.map((order) => (
-                  <tr key={order.id}>
-                    <td className="px-4 py-3.5">
-                      <Link
-                        to={`/orders/${order.orderNumber}`}
-                        className="font-mono text-mono-md text-primary hover:underline"
-                      >
-                        {order.orderNumber}
-                      </Link>
-                    </td>
+                {orders.map((order) => {
+                  const imgUrl = formatImageUrl(order.primaryImage);
+                  return (
+                    <tr key={order.id}>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          {imgUrl ? (
+                            <img
+                              src={imgUrl}
+                              alt={order.previewProductName || order.orderNumber}
+                              className="w-11 h-10 rounded object-cover border border-outline-variant shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-10 rounded bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
+                              <Package className="w-4 h-4" />
+                            </div>
+                          )}
+                          <div>
+                            <Link
+                              to={`/orders/${order.orderNumber}`}
+                              className="font-mono text-mono-md text-primary hover:underline block"
+                            >
+                              {order.orderNumber}
+                            </Link>
+                            {order.previewProductName && (
+                              <span className="font-body text-body-sm text-on-surface-variant">
+                                {order.previewProductName}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
                     <td className="px-4 py-3.5 text-on-surface-variant tabular-nums">
                       {new Date(order.createdAt).toLocaleDateString()}
                     </td>
@@ -87,11 +111,12 @@ export function OrdersPage() {
                     <td className="px-4 py-3.5 font-mono text-mono-sm text-on-surface-variant">
                       {order.paymentMethod} ({order.paymentStatus})
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-mono-md text-right tabular-nums">
+                    <td className="px-4 py-3.5 font-title text-title-lg font-bold text-right tabular-nums">
                       {formatNPR(order.totalAmount)}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

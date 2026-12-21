@@ -51,7 +51,7 @@ export function AddressesPage() {
   });
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <h1 className="font-headline text-headline-lg text-on-surface mb-6">Saved Addresses</h1>
 
       {feedback && (

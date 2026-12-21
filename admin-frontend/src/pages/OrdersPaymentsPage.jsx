@@ -170,13 +170,16 @@ export function OrdersPaymentsPage() {
       )}
 
       {tab === 'orders' && (
-        <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+        <div className="flex flex-col gap-4">
           {orders.map((o) => {
             const pendingPayment = payments.find(
               (p) => p.orderId === o.id && p.status === 'pending'
             );
             return (
-              <div key={o.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+              <div
+                key={o.id}
+                className="bg-surface-container-low rounded-xl p-5 flex flex-wrap items-center justify-between gap-4"
+              >
                 <div>
                   <p className="font-mono text-mono-md text-primary">
                     {o.orderNumber} ({o.orderType.toUpperCase()})
@@ -267,9 +270,12 @@ export function OrdersPaymentsPage() {
       )}
 
       {tab === 'deliveries' && (
-        <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+        <div className="flex flex-col gap-4">
           {deliveries.map((d) => (
-            <div key={d.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+            <div
+              key={d.id}
+              className="bg-surface-container-low rounded-xl p-5 flex flex-wrap items-center justify-between gap-4"
+            >
               <div>
                 <p className="font-mono text-mono-md text-primary">
                   {d.orderNumber} — {d.driverName || 'Unassigned'}
@@ -400,9 +406,12 @@ export function OrdersPaymentsPage() {
             </button>
           </form>
 
-          <div className="bg-surface-container-low border border-outline-variant rounded divide-y divide-outline-variant">
+          <div className="flex flex-col gap-4">
             {payments.map((p) => (
-              <div key={p.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+              <div
+                key={p.id}
+                className="bg-surface-container-low rounded-xl p-5 flex flex-wrap items-center justify-between gap-4"
+              >
                 <div>
                   <p className="font-mono text-mono-md text-primary">
                     {p.orderNumber} — {formatNPR(p.amount)} ({p.paymentMethod})

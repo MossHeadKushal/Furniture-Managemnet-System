@@ -1,133 +1,136 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Boxes, CheckCircle2, Minus, PackageX, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { fetchProducts } from '../services/catalogService';
-import {
-  adjustInventory,
-  fetchInventory,
-  fetchStockMovements,
-  fetchWarehouses,
-  transferInventory,
-} from '../services/inventoryPricingService';
+import { StatusBadge } from '../components/StatusBadge';
+import { formatImageUrl } from '../services/catalogService';
+import { fetchSimpleInventory, setVariantStock } from '../services/inventoryPricingService';
+
+const LOW_STOCK_THRESHOLD = 5;
+
+function getStockStatus(qty) {
+  if (qty <= 0) return { key: 'out', label: 'Out of Stock', variant: 'error' };
+  if (qty < LOW_STOCK_THRESHOLD) return { key: 'low', label: 'Low Stock', variant: 'warning' };
+  return { key: 'in', label: 'In Stock', variant: 'success' };
+}
 
 export function InventoryPage() {
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
-  const [warehouseFilter, setWarehouseFilter] = useState(searchParams.get('warehouseId') || '');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [draftQty, setDraftQty] = useState({});
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  const [adjustForm, setAdjustForm] = useState({
-    variantId: '',
-    warehouseId: '',
-    movementType: 'purchase',
-    quantity: '',
-    reason: '',
-    referenceType: 'manual_entry',
-    referenceId: `REF-${Date.now()}`,
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: ['admin-simple-inventory'],
+    queryFn: () => fetchSimpleInventory(),
   });
 
-  const [transferForm, setTransferForm] = useState({
-    variantId: '',
-    fromWarehouseId: '',
-    toWarehouseId: '',
-    quantity: '',
-    reason: '',
-    referenceId: `TRF-${Date.now()}`,
-  });
-
-  const { data: warehouses = [] } = useQuery({
-    queryKey: ['admin-warehouses'],
-    queryFn: fetchWarehouses,
-  });
-
-  const { data: productsData } = useQuery({
-    queryKey: ['admin-products-all'],
-    queryFn: () => fetchProducts({ isActive: 'all', limit: 50 }),
-  });
-
-  // Fetch full inventory rows
-  const { data: inventory = [], isLoading: loadingInv } = useQuery({
-    queryKey: ['admin-inventory', warehouseFilter],
-    queryFn: () =>
-      fetchInventory(warehouseFilter ? { warehouseId: warehouseFilter } : {}),
-  });
-
-  const { data: movementsData } = useQuery({
-    queryKey: ['admin-movements', warehouseFilter],
-    queryFn: () =>
-      fetchStockMovements({
-        warehouseId: warehouseFilter || undefined,
-        limit: 20,
-      }),
-  });
-
-  // Also fetch variant options from inventory or products
-  const products = productsData?.products || [];
-
-  const adjustMutation = useMutation({
-    mutationFn: adjustInventory,
-    onSuccess: () => {
+  const stockMutation = useMutation({
+    mutationFn: setVariantStock,
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-simple-inventory'] });
       queryClient.invalidateQueries({ queryKey: ['admin-inventory'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-movements'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-warehouses'] });
-      setFeedback({ type: 'success', text: 'Stock adjusted and movement recorded.' });
-      setAdjustForm((f) => ({ ...f, quantity: '', reason: '', referenceId: `REF-${Date.now()}` }));
+      setDraftQty((prev) => {
+        const next = { ...prev };
+        delete next[variables.variantId];
+        return next;
+      });
+      setFeedback({ type: 'success', text: 'Product stock updated.' });
     },
     onError: (err) => {
-      setFeedback({ type: 'error', text: err.response?.data?.message || 'Adjustment failed' });
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to update stock',
+      });
     },
   });
 
-  const transferMutation = useMutation({
-    mutationFn: transferInventory,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-inventory'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-movements'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-warehouses'] });
-      setFeedback({ type: 'success', text: 'Stock transferred between warehouses.' });
-      setTransferForm((f) => ({
-        ...f,
-        quantity: '',
-        reason: '',
-        referenceId: `TRF-${Date.now()}`,
-      }));
-    },
-    onError: (err) => {
-      setFeedback({ type: 'error', text: err.response?.data?.message || 'Transfer failed' });
-    },
-  });
-
-  const movements = movementsData?.movements || [];
-
-  // Deduplicated variants from inventory + hint to use variant ID
-  const knownVariants = Array.from(
-    new Map(inventory.map((i) => [i.variantId, { id: i.variantId, label: `${i.productName} — ${i.variantName} (${i.sku})` }])).values()
+  const outOfStockItems = items.filter((item) => item.availableQty <= 0);
+  const lowStockItems = items.filter(
+    (item) => item.availableQty > 0 && item.availableQty < LOW_STOCK_THRESHOLD
   );
+  const inStockItems = items.filter((item) => item.availableQty >= LOW_STOCK_THRESHOLD);
+
+  const filteredItems = items.filter((item) => {
+    const matchesSearch =
+      !search.trim() ||
+      item.productName.toLowerCase().includes(search.toLowerCase()) ||
+      item.variantName.toLowerCase().includes(search.toLowerCase()) ||
+      item.sku.toLowerCase().includes(search.toLowerCase()) ||
+      item.categoryName.toLowerCase().includes(search.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    const status = getStockStatus(item.availableQty).key;
+    if (statusFilter === 'all') return true;
+    return status === statusFilter;
+  });
+
+  const getEditingValue = (item) =>
+    draftQty[item.variantId] !== undefined ? draftQty[item.variantId] : item.physicalQty;
+
+  const updateDraft = (variantId, value) => {
+    const parsed = Math.max(0, Number.parseInt(value, 10) || 0);
+    setDraftQty((prev) => ({ ...prev, [variantId]: parsed }));
+  };
+
+  const handleSave = (item) => {
+    const nextQty = getEditingValue(item);
+    setFeedback({ type: '', text: '' });
+    stockMutation.mutate({ variantId: item.variantId, quantity: nextQty });
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-headline-lg text-on-surface">
-            Inventory &amp; Stock Movements
-          </h1>
+          <h1 className="font-headline text-headline-lg text-on-surface">Inventory</h1>
           <p className="font-body text-body-md text-on-surface-variant">
-            Track physical, reserved, and available stock across warehouses.
+            Manage product stock levels. Alerts trigger automatically when stock drops below 5 or reaches 0.
           </p>
         </div>
-        <select
-          value={warehouseFilter}
-          onChange={(e) => setWarehouseFilter(e.target.value)}
-          className="px-3.5 py-2 bg-surface-container-low border border-outline-variant rounded text-body-sm"
-        >
-          <option value="">All Warehouses</option>
-          {warehouses.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name} ({w.code})
-            </option>
-          ))}
-        </select>
       </div>
+
+      {/* Stock Alert Notifications */}
+      {(outOfStockItems.length > 0 || lowStockItems.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {outOfStockItems.length > 0 && (
+            <div className="p-4 rounded-lg bg-error-container border border-error/20 text-on-error-container flex items-start gap-3">
+              <PackageX className="w-5 h-5 shrink-0 mt-0.5 text-error" />
+              <div className="flex-1 min-w-0">
+                <p className="font-title text-title-md">
+                  Out of Stock ({outOfStockItems.length})
+                </p>
+                <p className="font-body text-body-sm mt-0.5">
+                  {outOfStockItems
+                    .slice(0, 4)
+                    .map((i) => `${i.productName} (${i.variantName})`)
+                    .join(', ')}
+                  {outOfStockItems.length > 4 ? ` and ${outOfStockItems.length - 4} more` : ''}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {lowStockItems.length > 0 && (
+            <div className="p-4 rounded-lg bg-warning-container border border-warning/20 text-on-warning-container flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-warning" />
+              <div className="flex-1 min-w-0">
+                <p className="font-title text-title-md">
+                  Low Stock Notification ({lowStockItems.length})
+                </p>
+                <p className="font-body text-body-sm mt-0.5">
+                  {lowStockItems
+                    .slice(0, 4)
+                    .map((i) => `${i.productName} (${i.availableQty} left)`)
+                    .join(', ')}
+                  {lowStockItems.length > 4 ? ` and ${lowStockItems.length - 4} more` : ''}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {feedback.text && (
         <div
@@ -141,358 +144,186 @@ export function InventoryPage() {
         </div>
       )}
 
-      {/* Forms Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Stock Adjustment Form */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setFeedback({ type: '', text: '' });
-            adjustMutation.mutate(adjustForm);
-          }}
-          className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-3"
-        >
-          <h2 className="font-headline text-headline-sm text-on-surface pb-2 border-b border-outline-variant">
-            Stock Adjustment
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Variant ID *</span>
-              <input
-                type="number"
-                required
-                min={1}
-                list="known-variants"
-                value={adjustForm.variantId}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, variantId: e.target.value }))}
-                placeholder="Enter Variant ID"
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Warehouse *</span>
-              <select
-                required
-                value={adjustForm.warehouseId}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, warehouseId: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
-              >
-                <option value="">Select warehouse...</option>
-                {warehouses
-                  .filter((w) => w.isActive)
-                  .map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Movement Type *</span>
-              <select
-                value={adjustForm.movementType}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, movementType: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
-              >
-                <option value="purchase">Purchase (+)</option>
-                <option value="sale">Sale (-)</option>
-                <option value="return">Return (+)</option>
-                <option value="adjustment">Adjustment (+/-)</option>
-                <option value="reservation">Reservation</option>
-                <option value="release">Release Reservation</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Quantity *</span>
-              <input
-                type="number"
-                required
-                value={adjustForm.quantity}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, quantity: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-            <label className="sm:col-span-2 flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Reason *</span>
-              <input
-                type="text"
-                required
-                value={adjustForm.reason}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, reason: e.target.value }))}
-                placeholder="e.g., Supplier batch received"
-                className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Reference Type *</span>
-              <input
-                type="text"
-                required
-                value={adjustForm.referenceType}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, referenceType: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Reference ID *</span>
-              <input
-                type="text"
-                required
-                value={adjustForm.referenceId}
-                onChange={(e) => setAdjustForm((f) => ({ ...f, referenceId: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-          </div>
-          <button
-            type="submit"
-            disabled={adjustMutation.isPending}
-            className="mt-2 py-2.5 px-4 bg-primary text-on-primary rounded font-label text-label-md hover:bg-charcoal-black"
-          >
-            {adjustMutation.isPending ? 'Processing...' : 'Submit Stock Adjustment'}
-          </button>
-        </form>
+      {/* Summary & Filters */}
+      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search product, variant, SKU..."
+            className="w-full pl-9 pr-3 py-2 bg-surface border border-outline-variant rounded text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+          />
+        </div>
 
-        {/* Stock Transfer Form */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setFeedback({ type: '', text: '' });
-            transferMutation.mutate(transferForm);
-          }}
-          className="bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col gap-3"
-        >
-          <h2 className="font-headline text-headline-sm text-on-surface pb-2 border-b border-outline-variant">
-            Warehouse Transfer
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Variant ID *</span>
-              <input
-                type="number"
-                required
-                min={1}
-                list="known-variants"
-                value={transferForm.variantId}
-                onChange={(e) => setTransferForm((f) => ({ ...f, variantId: e.target.value }))}
-                placeholder="Enter Variant ID"
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Quantity *</span>
-              <input
-                type="number"
-                required
-                min={1}
-                value={transferForm.quantity}
-                onChange={(e) => setTransferForm((f) => ({ ...f, quantity: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">From Warehouse *</span>
-              <select
-                required
-                value={transferForm.fromWarehouseId}
-                onChange={(e) =>
-                  setTransferForm((f) => ({ ...f, fromWarehouseId: e.target.value }))
-                }
-                className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'all', label: `All (${items.length})`, icon: Boxes },
+            { id: 'in', label: `In Stock (${inStockItems.length})`, icon: CheckCircle2 },
+            { id: 'low', label: `Low Stock (${lowStockItems.length})`, icon: AlertTriangle },
+            { id: 'out', label: `Out of Stock (${outOfStockItems.length})`, icon: PackageX },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded font-label text-label-sm border transition-colors ${
+                  active
+                    ? 'bg-charcoal-black text-pure-white border-charcoal-black'
+                    : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary'
+                }`}
               >
-                <option value="">Select source...</option>
-                {warehouses
-                  .filter((w) => w.isActive)
-                  .map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">To Warehouse *</span>
-              <select
-                required
-                value={transferForm.toWarehouseId}
-                onChange={(e) =>
-                  setTransferForm((f) => ({ ...f, toWarehouseId: e.target.value }))
-                }
-                className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
-              >
-                <option value="">Select destination...</option>
-                {warehouses
-                  .filter((w) => w.isActive)
-                  .map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Reason *</span>
-              <input
-                type="text"
-                required
-                value={transferForm.reason}
-                onChange={(e) => setTransferForm((f) => ({ ...f, reason: e.target.value }))}
-                placeholder="e.g., Rebalance stock"
-                className="px-3 py-2 bg-surface border border-outline-variant rounded text-body-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface">Reference ID *</span>
-              <input
-                type="text"
-                required
-                value={transferForm.referenceId}
-                onChange={(e) => setTransferForm((f) => ({ ...f, referenceId: e.target.value }))}
-                className="px-3 py-2 bg-surface border border-outline-variant rounded font-mono text-mono-sm"
-              />
-            </label>
-          </div>
-          <button
-            type="submit"
-            disabled={transferMutation.isPending}
-            className="mt-2 py-2.5 px-4 bg-charcoal-black text-on-charcoal-black rounded font-label text-label-md hover:bg-primary"
-          >
-            {transferMutation.isPending ? 'Transferring...' : 'Transfer Stock'}
-          </button>
-        </form>
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <datalist id="known-variants">
-        {knownVariants.map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.label}
-          </option>
-        ))}
-      </datalist>
-
-      {/* Inventory Overview Table */}
-      <section className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
-        <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
-          <h2 className="font-headline text-headline-sm text-on-surface">Inventory Overview</h2>
-          <span className="font-body text-body-sm text-on-surface-variant">
-            {products.length} active catalog product(s)
-          </span>
-        </div>
-        {loadingInv ? (
-          <div className="p-6 font-body text-body-md text-on-surface-variant">
-            Loading inventory...
+      {/* Product Stock Table */}
+      <div className="overflow-hidden">
+        {isLoading ? (
+          <div className="bg-surface-container-low rounded-xl p-6 font-body text-body-md text-on-surface-variant">
+            Loading product stock...
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="bg-surface-container-low rounded-xl p-8 text-center font-body text-body-md text-on-surface-variant">
+            No products match your filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-separate border-spacing-y-3">
               <thead className="bg-surface border-b border-outline-variant">
                 <tr>
-                  <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
-                    Variant (ID / SKU)
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
+                    Product
                   </th>
-                  <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
-                    Warehouse
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
+                    Variant / SKU
                   </th>
-                  <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant text-right">
-                    Physical
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-variant">
+                    Status
                   </th>
-                  <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant text-right">
-                    Reserved
-                  </th>
-                  <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant text-right">
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-variant text-right">
                     Available
+                  </th>
+                  <th className="px-4 py-3 font-label text-label-md text-on-surface-variant text-right">
+                    Manage Stock
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant font-body text-body-sm">
-                {inventory.map((row) => (
-                  <tr key={row.id}>
-                    <td className="px-4 py-2.5">
-                      <p className="font-title text-title-md text-on-surface">
-                        {row.productName} — {row.variantName}
-                      </p>
-                      <p className="font-mono text-mono-sm text-on-surface-variant">
-                        ID: {row.variantId} • SKU: {row.sku}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {row.warehouseName} ({row.warehouseCode})
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-mono-sm text-right tabular-nums">
-                      {row.physicalQty}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-mono-sm text-right tabular-nums">
-                      {row.reservedQty}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-mono-sm text-right tabular-nums font-bold text-primary">
-                      {row.availableQty}
-                    </td>
-                  </tr>
-                ))}
-                {inventory.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-on-surface-variant">
-                      No inventory records yet. Use Stock Adjustment (Purchase) to add initial stock.
-                    </td>
-                  </tr>
-                )}
+              <tbody className="font-body text-body-md">
+                {filteredItems.map((item) => {
+                  const status = getStockStatus(item.availableQty);
+                  const editVal = getEditingValue(item);
+                  const isDirty = editVal !== item.physicalQty;
+                  const imgUrl = formatImageUrl(item.primaryImage);
+
+                  return (
+                    <tr
+                      key={item.variantId}
+                      className="bg-surface-container-low hover:bg-surface-container transition-colors [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-4">
+                          {imgUrl ? (
+                            <img
+                              src={imgUrl}
+                              alt={item.productName}
+                              className="w-20 h-16 rounded-xl object-cover border border-outline-variant shrink-0"
+                            />
+                          ) : (
+                            <div className="w-20 h-16 rounded-xl bg-surface border border-outline-variant flex items-center justify-center text-[12px] text-outline shrink-0">
+                              No Img
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-title text-title-md text-on-surface">
+                              {item.productName}
+                            </p>
+                            <p className="font-body text-body-sm text-on-surface-variant">
+                              {item.categoryName}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-on-surface">{item.variantName}</p>
+                        <p className="font-mono text-mono-sm text-on-surface-variant">{item.sku}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge variant={status.variant}>{status.label}</StatusBadge>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <span
+                          className={`font-mono text-title-md tabular-nums ${
+                            item.availableQty <= 0
+                              ? 'text-error'
+                              : item.availableQty < LOW_STOCK_THRESHOLD
+                              ? 'text-warning'
+                              : 'text-on-surface'
+                          }`}
+                        >
+                          {item.availableQty}
+                        </span>
+                        {item.reservedQty > 0 && (
+                          <span className="block font-body text-body-sm text-on-surface-variant">
+                            ({item.reservedQty} reserved)
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            aria-label="Decrease stock"
+                            onClick={() => updateDraft(item.variantId, Math.max(0, editVal - 1))}
+                            className="w-8 h-8 rounded border border-outline-variant bg-surface flex items-center justify-center hover:border-primary"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            min="0"
+                            value={editVal}
+                            onChange={(e) => updateDraft(item.variantId, e.target.value)}
+                            className="w-16 px-2 py-1 text-center font-mono text-body-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary"
+                          />
+                          <button
+                            type="button"
+                            aria-label="Increase stock"
+                            onClick={() => updateDraft(item.variantId, editVal + 1)}
+                            className="w-8 h-8 rounded border border-outline-variant bg-surface flex items-center justify-center hover:border-primary"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!isDirty || stockMutation.isPending}
+                            onClick={() => handleSave(item)}
+                            className={`ml-1 px-3.5 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+                              isDirty
+                                ? 'bg-primary text-on-primary hover:bg-charcoal-black'
+                                : 'bg-surface border border-outline-variant text-outline cursor-not-allowed'
+                            }`}
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
-      </section>
-
-      {/* Stock Movement History */}
-      <section className="bg-surface-container-low border border-outline-variant rounded overflow-hidden">
-        <div className="px-4 py-3 border-b border-outline-variant">
-          <h2 className="font-headline text-headline-sm text-on-surface">
-            Recent Stock Movements
-          </h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead className="bg-surface border-b border-outline-variant">
-              <tr>
-                <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
-                  Type
-                </th>
-                <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
-                  Variant / Warehouse
-                </th>
-                <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant text-right">
-                  Change
-                </th>
-                <th className="px-4 py-2.5 font-label text-label-sm text-on-surface-variant">
-                  Reason &amp; Reference
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant font-body text-body-sm">
-              {movements.map((m) => (
-                <tr key={m.id}>
-                  <td className="px-4 py-2.5 font-mono text-mono-sm uppercase">{m.movementType}</td>
-                  <td className="px-4 py-2.5">
-                    {m.productName} ({m.sku}) • {m.warehouseName}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-mono-sm text-right tabular-nums">
-                    {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}
-                  </td>
-                  <td className="px-4 py-2.5 text-on-surface-variant">
-                    {m.reason} ({m.referenceType}: {m.referenceId})
-                  </td>
-                </tr>
-              ))}
-              {movements.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-on-surface-variant">
-                    No stock movements recorded yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      </div>
     </div>
   );
 }

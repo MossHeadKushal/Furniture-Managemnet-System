@@ -9,6 +9,7 @@ import { formatNPR } from '../utils/formatCurrency';
 export function CartPage() {
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
+  const [removingId, setRemovingId] = useState(null);
 
   const { data: cart, isLoading } = useQuery({
     queryKey: ['cart'],
@@ -30,13 +31,24 @@ export function CartPage() {
     mutationFn: removeCartItem,
     onSuccess: (updatedCart) => {
       setError('');
+      setRemovingId(null);
       queryClient.setQueryData(['cart'], updatedCart);
+    },
+    onError: () => {
+      setRemovingId(null);
     },
   });
 
+  const handleRemoveItem = (itemId) => {
+    setRemovingId(itemId);
+    window.setTimeout(() => {
+      removeMutation.mutate(itemId);
+    }, 240);
+  };
+
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 font-body text-body-md text-on-surface-variant">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 font-body text-body-md text-on-surface-variant">
         Loading your shopping cart...
       </div>
     );
@@ -52,7 +64,7 @@ export function CartPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+    <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
       <h1 className="font-headline text-headline-lg text-on-surface mb-8">Shopping Cart</h1>
 
       {error && (
@@ -82,7 +94,11 @@ export function CartPage() {
             {items.map((item) => (
               <div
                 key={item.id}
-                className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className={`py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300 ease-out ${
+                  removingId === item.id
+                    ? 'opacity-0 -translate-x-4 scale-[0.98] pointer-events-none'
+                    : 'opacity-100 translate-x-0 scale-100'
+                }`}
               >
                 <div className="flex items-center gap-4">
                   <Link
@@ -144,15 +160,16 @@ export function CartPage() {
                     </button>
                   </div>
 
-                  <span className="font-title text-title-md text-on-surface tabular-nums w-32 text-right">
+                  <span className="font-title text-[20px] font-bold text-on-surface tabular-nums w-36 text-right">
                     {formatNPR(item.lineTotal)}
                   </span>
 
                   <button
                     type="button"
                     aria-label={`Remove ${item.productName}`}
-                    onClick={() => removeMutation.mutate(item.id)}
-                    className="text-on-surface-variant hover:text-error"
+                    disabled={removingId === item.id}
+                    onClick={() => handleRemoveItem(item.id)}
+                    className="p-2 rounded-full text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-all duration-200"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -207,7 +224,7 @@ export function CartPage() {
 
               <Link
                 to="/checkout"
-                className="w-full py-3.5 px-6 bg-primary text-on-primary rounded font-label text-label-lg hover:bg-charcoal-black inline-flex items-center justify-center gap-2 transition-colors"
+                className="btn-sweep w-full py-3.5 px-6 bg-primary text-on-primary border border-primary rounded-full font-label text-label-lg inline-flex items-center justify-center gap-2"
               >
                 <span>Proceed to Checkout</span>
                 <ArrowRight className="w-4 h-4" />

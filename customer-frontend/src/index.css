@@ -3,7 +3,279 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
-    @apply bg-surface text-on-surface font-body antialiased;
+    @apply bg-surface text-on-surface font-body antialiased text-[16px];
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Fraunces', serif;
+  }
+
+  body,
+  p,
+  input,
+  button,
+  select,
+  textarea {
+    font-family: 'Manrope', sans-serif;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-width: 0 !important;
+    border-style: none !important;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.no-input-chrome),
+  textarea,
+  select {
+    border: 1px solid #d6d0c8 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    transition: border-color 200ms ease-out;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.no-input-chrome):focus,
+  textarea:focus,
+  select:focus {
+    border-color: #7b3f00 !important;
+    outline: none;
+  }
+
+  .price-range-input {
+    -webkit-appearance: none;
+    appearance: none;
+    pointer-events: none;
+    background: transparent;
+  }
+
+  .price-range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    pointer-events: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 2px solid #222222 !important;
+    cursor: pointer;
+  }
+
+  .price-range-input::-moz-range-thumb {
+    pointer-events: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 2px solid #222222 !important;
+    cursor: pointer;
+  }
+
+  p {
+    font-size: 18px;
+    line-height: 1.65;
+  }
+
+  a[href],
+  a[href] *,
+  button:not(:disabled),
+  button:not(:disabled) *,
+  [type='button']:not(:disabled),
+  [type='submit']:not(:disabled),
+  [type='reset']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='button']:not([aria-disabled='true']) *,
+  summary,
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  label[for],
+  label:has(input[type='checkbox']:not(:disabled)),
+  label:has(input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  button:disabled *,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .btn-sweep {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 9999px;
+    transition: color 300ms ease-out, border-color 300ms ease-out;
+  }
+
+  .btn-sweep::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: #222222;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 300ms ease-out;
+  }
+
+  .btn-sweep:hover::before {
+    transform: scaleX(1);
+  }
+
+  .btn-sweep:hover {
+    color: #ffffff;
+    border-color: #222222;
+  }
+
+  .btn-sweep-secondary {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 9999px;
+    transition: color 300ms ease-out, border-color 300ms ease-out;
+  }
+
+  .btn-sweep-secondary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: #E9DFD2;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 300ms ease-out;
+  }
+
+  .btn-sweep-secondary:hover::before {
+    transform: scaleX(1);
+  }
+
+  .nav-link-hover {
+    position: relative;
+    transition: color 300ms ease-out;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes crossfade {
+  from {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-crossfade {
+  animation: crossfade 300ms ease-out both;
+}
+
+@keyframes popScale {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-pop {
+  animation: popScale 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in-up {
+  animation: slideInUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-crossfade,
+  .animate-pop,
+  .animate-slide-in-up,
+  .animate-marquee,
+  .animate-float-slow {
+    animation: none;
   }
 }

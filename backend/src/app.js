@@ -18,6 +18,7 @@ import categoriesRoutes from './modules/categories/categories.routes.js';
 import deliveriesRoutes from './modules/fulfillment/deliveries.routes.js';
 import fulfillmentRoutes from './modules/fulfillment/fulfillment.routes.js';
 import healthRoutes from './modules/health/health.routes.js';
+import inquiriesRoutes from './modules/inquiries/inquiries.routes.js';
 import inventoryRoutes from './modules/inventory/inventory.routes.js';
 import ordersRoutes from './modules/orders/orders.routes.js';
 import paymentsRoutes from './modules/payments/payments.routes.js';
@@ -53,6 +54,7 @@ app.use('/api/v1', apiRateLimiter);
 
 // API v1 routes
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/inquiries', inquiriesRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1/business', businessRoutes);

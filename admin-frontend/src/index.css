@@ -3,7 +3,120 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
-    @apply bg-surface text-on-surface font-body antialiased;
+    @apply bg-pure-white text-charcoal-black font-body antialiased text-[16px];
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Fraunces', serif;
+  }
+
+  body,
+  p,
+  input,
+  button,
+  select,
+  textarea {
+    font-family: 'Manrope', sans-serif;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-width: 0 !important;
+    border-style: none !important;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    border: 1px solid #d6d0c8 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    transition: border-color 200ms ease-out;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):focus,
+  textarea:focus,
+  select:focus {
+    border-color: #7b3f00 !important;
+    outline: none;
+  }
+
+  button,
+  [type='button'],
+  [type='submit'],
+  a.bg-primary,
+  a.bg-charcoal-black,
+  a[class*='border-outline-variant'] {
+    border-radius: 9999px !important;
+    @apply transition-colors duration-300 ease-out;
+  }
+
+  a[href],
+  a[href] *,
+  button:not(:disabled),
+  button:not(:disabled) *,
+  [type='button']:not(:disabled),
+  [type='submit']:not(:disabled),
+  [type='reset']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='button']:not([aria-disabled='true']) *,
+  summary,
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  label[for],
+  label:has(input[type='checkbox']:not(:disabled)),
+  label:has(input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  button:disabled *,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  button.bg-primary,
+  button.bg-charcoal-black,
+  [type='button'].bg-primary,
+  [type='submit'].bg-primary,
+  [type='button'].bg-charcoal-black,
+  [type='submit'].bg-charcoal-black,
+  a.bg-primary,
+  a.bg-charcoal-black {
+    background-image: linear-gradient(to right, #222222 50%, #7B3F00 50%);
+    background-size: 200% 100%;
+    background-position: 100% 0;
+    transition: background-position 300ms ease-out, color 300ms ease-out, border-color 300ms ease-out;
+  }
+
+  button.bg-primary:hover:not(:disabled),
+  button.bg-charcoal-black:hover:not(:disabled),
+  [type='button'].bg-primary:hover:not(:disabled),
+  [type='submit'].bg-primary:hover:not(:disabled),
+  [type='button'].bg-charcoal-black:hover:not(:disabled),
+  [type='submit'].bg-charcoal-black:hover:not(:disabled),
+  a.bg-primary:hover,
+  a.bg-charcoal-black:hover {
+    background-position: 0 0;
   }
 }

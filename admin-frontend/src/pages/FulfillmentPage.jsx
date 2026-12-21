@@ -125,9 +125,9 @@ export function FulfillmentPage() {
           </button>
         </form>
 
-        <div className="divide-y divide-outline-variant">
+        <div className="flex flex-col gap-3">
           {installations.map((inst) => (
-            <div key={inst.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+            <div key={inst.id} className="p-4 bg-surface rounded-lg flex flex-wrap items-center justify-between gap-2">
               <span className="font-body text-body-sm">
                 <strong className="font-mono">{inst.order_number}</strong> •{' '}
                 {new Date(inst.scheduled_date).toLocaleString()} • {inst.technician_name || 'TBD'}
@@ -155,9 +155,9 @@ export function FulfillmentPage() {
         <h2 className="font-headline text-headline-sm text-on-surface pb-2 border-b border-outline-variant">
           Custom &amp; Made-to-Order Production ({customOrders.length})
         </h2>
-        <div className="divide-y divide-outline-variant">
+        <div className="flex flex-col gap-3">
           {customOrders.map((c) => (
-            <div key={c.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+            <div key={c.id} className="p-4 bg-surface rounded-lg flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-title text-title-md">{c.title}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">
@@ -199,9 +199,9 @@ export function FulfillmentPage() {
         <h2 className="font-headline text-headline-sm text-on-surface pb-2 border-b border-outline-variant">
           Return Requests ({returns.length})
         </h2>
-        <div className="divide-y divide-outline-variant">
+        <div className="flex flex-col gap-3">
           {returns.map((r) => (
-            <div key={r.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+            <div key={r.id} className="p-4 bg-surface rounded-lg flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-mono text-mono-sm text-primary">
                   {r.order_number} — {r.customer_name}
